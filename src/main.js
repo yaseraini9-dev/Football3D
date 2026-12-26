@@ -1,0 +1,801 @@
+
+import * as THREE from 'three';
+
+// إعداد المشهد
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 70, 150);
+
+// الكاميرا
+const camera = new THREE.PerspectiveCamera(
+  55,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  200
+);
+
+camera.position.set(0, 30, 42);
+camera.lookAt(0, 0, 0);
+camera.fov = 65;
+camera.far = 300;
+camera.updateProjectionMatrix();
+
+// محرك العرض
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+document.getElementById('game').appendChild(renderer.domElement);
+
+// الإضاءة
+const ambient = new THREE.HemisphereLight(
+  0xffffff,
+  0x426b35,
+  2
+);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.position.set(-20, 35, 20);
+sun.castShadow = true;
+scene.add(sun);
+
+// أرضية الملعب
+const grass = new THREE.Mesh(
+  new THREE.PlaneGeometry(68, 105),
+  new THREE.MeshStandardMaterial({
+    color: 0x237a35,
+    roughness: 1
+  })
+);
+
+grass.rotation.x = -Math.PI / 2;
+grass.receiveShadow = true;
+scene.add(grass);
+
+// ==================================
+// مدرجات الاستاد والمقاعد
+// ==================================
+
+const seatColors = [
+  0x174b91,
+  0x245da8,
+  0x174b91,
+  0xeeeeee,
+  0x174b91
+];
+
+const seatGeometry = new THREE.BoxGeometry(1.25, 0.55, 1.25);
+
+function createSeats(count, positionFunction, color) {
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.85
+  });
+
+  const seats = new THREE.InstancedMesh(
+    seatGeometry,
+    material,
+    count
+  );
+
+  const dummy = new THREE.Object3D();
+
+  for (let i = 0; i < count; i++) {
+    const p = positionFunction(i);
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.updateMatrix();
+    seats.setMatrixAt(i, dummy.matrix);
+  }
+
+  seats.instanceMatrix.needsUpdate = true;
+  scene.add(seats);
+}
+
+// المدرجات الجانبية
+function createSideStand(side) {
+  for (let i = 0; i < 5; i++) {
+    const stand = new THREE.Mesh(
+      new THREE.BoxGeometry(5.5, 1.2, 110),
+      new THREE.MeshStandardMaterial({
+        color: 0x344d68
+      })
+    );
+
+    const x = side * (37 + i * 5.5);
+    const y = 1.2 + i * 1.25;
+
+    stand.position.set(x, y, 0);
+    scene.add(stand);
+
+    const count = 41;
+
+    createSeats(
+      count,
+      (j) => ({
+        x,
+        y: y + 0.9,
+        z: -50 + j * 2.5
+      }),
+      seatColors[i]
+    );
+  }
+}
+
+// مدرجات خلف المرميين
+function createEndStand(direction) {
+  for (let i = 0; i < 5; i++) {
+    const stand = new THREE.Mesh(
+      new THREE.BoxGeometry(80, 1.2, 5.5),
+      new THREE.MeshStandardMaterial({
+        color: 0x344d68
+      })
+    );
+
+    const z = direction * (55 + i * 5.5);
+    const y = 1.2 + i * 1.25;
+
+    stand.position.set(0, y, z);
+    scene.add(stand);
+
+    createSeats(
+      29,
+      (j) => ({
+        x: -35 + j * 2.5,
+        y: y + 0.9,
+        z
+      }),
+      seatColors[i]
+    );
+  }
+}
+
+createSideStand(-1);
+createSideStand(1);
+createEndStand(-1);
+createEndStand(1);
+
+
+// رسم خطوط الملعب
+function line(x1, z1, x2, z2) {
+  const points = [
+    new THREE.Vector3(x1, 0.04, z1),
+    new THREE.Vector3(x2, 0.04, z2)
+  ];
+
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+  const material = new THREE.LineBasicMaterial({
+    color: 0xffffff
+  });
+
+  const fieldLine = new THREE.Line(geometry, material);
+  scene.add(fieldLine);
+}
+
+// حدود الملعب
+const w = 34;
+const l = 52.5;
+
+line(-w, -l, w, -l);
+line(w, -l, w, l);
+line(w, l, -w, l);
+line(-w, l, -w, -l);
+
+// خط المنتصف
+line(-w, 0, w, 0);
+
+// دائرة المنتصف
+const circle = new THREE.Mesh(
+  new THREE.RingGeometry(9.1, 9.25, 64),
+  new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    side: THREE.DoubleSide
+  })
+);
+
+circle.rotation.x = -Math.PI / 2;
+circle.position.y = 0.05;
+scene.add(circle);
+
+// نقطة منتصف الملعب
+const centerSpot = new THREE.Mesh(
+  new THREE.CircleGeometry(0.15, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+
+centerSpot.rotation.x = -Math.PI / 2;
+centerSpot.position.y = 0.06;
+scene.add(centerSpot);
+
+// رسم مناطق الجزاء والمرمى
+function drawBox(x1, z1, x2, z2) {
+  line(x1, z1, x2, z1);
+  line(x2, z1, x2, z2);
+  line(x2, z2, x1, z2);
+  line(x1, z2, x1, z1);
+}
+
+// منطقتا الجزاء
+drawBox(-20.16, 36, 20.16, 52.5);
+drawBox(-20.16, -52.5, 20.16, -36);
+
+// منطقتا المرمى
+drawBox(-9.16, 47, 9.16, 52.5);
+drawBox(-9.16, -52.5, 9.16, -47);
+
+// نقطتا الجزاء
+function penaltySpot(z) {
+  const spot = new THREE.Mesh(
+    new THREE.CircleGeometry(0.15, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+
+  spot.rotation.x = -Math.PI / 2;
+  spot.position.set(0, 0.06, z);
+  scene.add(spot);
+}
+
+penaltySpot(41.5);
+penaltySpot(-41.5);
+
+// إنشاء قوس منطقة الجزاء
+function penaltyArc(z, direction) {
+  const arc = new THREE.Mesh(
+    new THREE.RingGeometry(9.1, 9.25, 48, 1, 0, Math.PI),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.DoubleSide
+    })
+  );
+
+  arc.rotation.x = -Math.PI / 2;
+  arc.rotation.z = direction > 0 ? 0 : Math.PI;
+  arc.position.set(0, 0.05, z);
+  scene.add(arc);
+}
+
+penaltyArc(41.5, 1);
+penaltyArc(-41.5, -1);
+
+// إنشاء المرميين
+function createGoal(z, direction) {
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.5
+  });
+
+  // القائمان
+  const postGeometry = new THREE.CylinderGeometry(
+    0.09, 0.09, 2.44, 12
+  );
+
+  for (const x of [-3.66, 3.66]) {
+    const post = new THREE.Mesh(postGeometry, material);
+    post.position.set(x, 1.22, z);
+    post.castShadow = true;
+    scene.add(post);
+  }
+
+  // العارضة
+  const bar = new THREE.Mesh(
+    new THREE.BoxGeometry(7.32, 0.18, 0.18),
+    material
+  );
+
+  bar.position.set(0, 2.44, z);
+  bar.castShadow = true;
+  scene.add(bar);
+
+  // الجزء الخلفي من المرمى
+  const backZ = z + direction * 2;
+
+  for (const x of [-3.66, 3.66]) {
+    const backPost = new THREE.Mesh(postGeometry, material);
+    backPost.position.set(x, 1.22, backZ);
+    scene.add(backPost);
+
+    const support = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.09, 2),
+      material
+    );
+
+    support.position.set(x, 2.44, z + direction);
+    scene.add(support);
+  }
+
+  const backBar = new THREE.Mesh(
+    new THREE.BoxGeometry(7.32, 0.09, 0.09),
+    material
+  );
+
+  backBar.position.set(0, 2.44, backZ);
+  scene.add(backBar);
+
+  // شبكة المرمى
+  const netMaterial = new THREE.LineBasicMaterial({
+    color: 0xddeeff,
+    transparent: true,
+    opacity: 0.6
+  });
+
+  for (let i = 0; i <= 8; i++) {
+    const x = -3.66 + i * 0.915;
+
+    const points = [
+      new THREE.Vector3(x, 0.05, z),
+      new THREE.Vector3(x, 2.44, backZ)
+    ];
+
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    scene.add(new THREE.Line(geometry, netMaterial));
+  }
+}
+
+// مرمى الفريق الأول والثاني
+createGoal(52.5, 1);
+createGoal(-52.5, -1);
+
+// كرة القدم
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(0.65, 32, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff
+  })
+);
+
+ball.position.set(0, 0.65, 0);
+ball.castShadow = true;
+scene.add(ball);
+
+// لاعب تجريبي
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
+  new THREE.MeshStandardMaterial({
+    color: 0x1764d1
+  })
+);
+
+body.position.y = 1.5;
+body.castShadow = true;
+player.add(body);
+
+player.position.set(0, 0, 5);
+scene.add(player);
+
+// ==================================
+// نظام الفريقين
+// ==================================
+
+const teams = {
+  home: {
+    name: 'HOME',
+    color: 0x1764d1,
+    players: [player]
+  },
+  away: {
+    name: 'AWAY',
+    color: 0xd62828,
+    players: []
+  }
+};
+
+// إنشاء لاعب الفريق الأحمر
+const awayPlayer = new THREE.Group();
+
+const awayBody = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
+  new THREE.MeshStandardMaterial({
+    color: teams.away.color
+  })
+);
+
+awayBody.position.y = 1.5;
+awayBody.castShadow = true;
+awayPlayer.add(awayBody);
+
+awayPlayer.position.set(0, 0, -5);
+scene.add(awayPlayer);
+
+teams.away.players.push(awayPlayer);
+
+// ==================================
+// حارسا المرمى
+// ==================================
+
+function createGoalkeeper(color, z) {
+  const goalkeeper = new THREE.Group();
+
+  const shirt = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.7, 1.3, 4, 8),
+    new THREE.MeshStandardMaterial({ color })
+  );
+
+  shirt.position.y = 1.5;
+  shirt.castShadow = true;
+  goalkeeper.add(shirt);
+
+  goalkeeper.position.set(0, 0, z);
+  scene.add(goalkeeper);
+
+  return goalkeeper;
+}
+
+// HOME يحمي المرمى عند +52.5
+const homeGoalkeeper = createGoalkeeper(0xf5d442, 48.5);
+
+// AWAY يحمي المرمى عند -52.5
+const awayGoalkeeper = createGoalkeeper(0x22c9c9, -48.5);
+
+// إخفاء شاشة التحميل
+document.getElementById('loading').style.display = 'none';
+
+// حلقة العرض
+// ==================================
+// كاميرا متابعة اللاعب الأزرق
+// ==================================
+
+const cameraTarget = new THREE.Vector3();
+const lookTarget = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  // موقع الكاميرا خلف اللاعب وعلى ارتفاع مناسب
+  cameraTarget.set(
+    player.position.x,
+    38,
+    player.position.z + 42
+  );
+
+  // النظر إلى الأمام باتجاه الهجوم
+  lookTarget.set(
+    player.position.x,
+    0,
+    player.position.z - 15
+  );
+
+  // انتقال سلس للكاميرا
+  camera.position.lerp(cameraTarget, 0.08);
+  camera.lookAt(lookTarget);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// ملاءمة الشاشة
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+// ==================================
+// نظام التحكم باللاعب عبر اللمس
+// ==================================
+
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
+
+let joystickX = 0;
+let joystickY = 0;
+let joystickActive = false;
+let activePointer = null;
+
+const joystickRadius = 35;
+const playerSpeed = 0.16;
+
+function updateJoystick(event) {
+  const rect = joystickBase.getBoundingClientRect();
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance > joystickRadius) {
+    dx = (dx / distance) * joystickRadius;
+    dy = (dy / distance) * joystickRadius;
+  }
+
+  joystickX = dx / joystickRadius;
+  joystickY = dy / joystickRadius;
+
+  joystickKnob.style.transform =
+    `translate(${dx}px, ${dy}px)`;
+}
+
+joystickBase.addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+
+  if (activePointer !== null) return;
+
+  activePointer = event.pointerId;
+  joystickActive = true;
+
+  joystickBase.setPointerCapture(event.pointerId);
+  updateJoystick(event);
+});
+
+joystickBase.addEventListener('pointermove', (event) => {
+  if (!joystickActive || event.pointerId !== activePointer) return;
+
+  updateJoystick(event);
+});
+
+function stopJoystick(event) {
+  if (event.pointerId !== activePointer) return;
+
+  joystickActive = false;
+  activePointer = null;
+
+  joystickX = 0;
+  joystickY = 0;
+
+  joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joystickBase.addEventListener('pointerup', stopJoystick);
+joystickBase.addEventListener('pointercancel', stopJoystick);
+
+// فيزياء حركة الكرة
+const ballVelocity = new THREE.Vector3(0, 0, 0);
+const ballFriction = 0.985;
+
+// ==================================
+// نظام التسديد
+// ==================================
+
+const playerFacing = new THREE.Vector3(0, 0, -1);
+
+const shootButton = document.getElementById('shoot-button');
+let lastShotTime = 0;
+
+shootButton.addEventListener('click', () => {
+  const distance = Math.hypot(
+    ball.position.x - player.position.x,
+    ball.position.z - player.position.z
+  );
+
+  if (distance > 2.8) return;
+
+  const now = performance.now();
+
+  if (now - lastShotTime < 450) return;
+  lastShotTime = now;
+
+  // HOME يهاجم نحو المرمى عند Z = -52.5
+  const targetX = 0;
+  const targetZ = -52.5;
+
+  const direction = new THREE.Vector3(
+    targetX - ball.position.x,
+    0,
+    targetZ - ball.position.z
+  ).normalize();
+
+  // قوة التسديدة
+  ballVelocity.x = direction.x * 0.95;
+  ballVelocity.z = direction.z * 0.95;
+});
+
+// ==================================
+// نظام التمرير
+// ==================================
+
+const passButton = document.getElementById('pass-button');
+let lastPassTime = 0;
+
+passButton.addEventListener('click', () => {
+  const distance = Math.hypot(
+    ball.position.x - player.position.x,
+    ball.position.z - player.position.z
+  );
+
+  if (distance > 3.2) return;
+
+  const now = performance.now();
+
+  if (now - lastPassTime < 400) return;
+  lastPassTime = now;
+
+  ballVelocity.x = playerFacing.x * 0.48;
+  ballVelocity.z = playerFacing.z * 0.48;
+});
+
+// متابعة الكرة والتصدي بها
+function updateGoalkeepers() {
+  const keepers = [
+    { mesh: homeGoalkeeper, goalZ: 48.5, attackDirection: -1 },
+    { mesh: awayGoalkeeper, goalZ: -48.5, attackDirection: 1 }
+  ];
+
+  for (const keeper of keepers) {
+    const nearGoal = keeper.attackDirection === -1
+      ? ball.position.z > 30
+      : ball.position.z < -30;
+
+    if (nearGoal) {
+      const targetX = THREE.MathUtils.clamp(
+        ball.position.x, -8, 8
+      );
+
+      const difference = targetX - keeper.mesh.position.x;
+
+      keeper.mesh.position.x += THREE.MathUtils.clamp(
+        difference, -0.11, 0.11
+      );
+    }
+
+    const dx = ball.position.x - keeper.mesh.position.x;
+    const dz = ball.position.z - keeper.mesh.position.z;
+    const distance = Math.hypot(dx, dz);
+
+    if (distance < 1.45 && ballVelocity.length() > 0.01) {
+      ballVelocity.z =
+        keeper.attackDirection * Math.max(
+          0.18, Math.abs(ballVelocity.z) * 1.1
+        );
+
+      ballVelocity.x += dx * 0.08;
+    }
+  }
+}
+
+// تحريك اللاعب والتفاعل مع الكرة
+// ==================================
+// الذكاء الاصطناعي الأولي للفريق الأحمر
+// ==================================
+
+const awaySpeed = 0.075;
+const awayDetectionRange = 28;
+
+function moveAwayAI() {
+  const dx = ball.position.x - awayPlayer.position.x;
+  const dz = ball.position.z - awayPlayer.position.z;
+  const distance = Math.hypot(dx, dz);
+
+  if (distance < awayDetectionRange && distance > 1.8) {
+    awayPlayer.position.x += (dx / distance) * awaySpeed;
+    awayPlayer.position.z += (dz / distance) * awaySpeed;
+  }
+
+  awayPlayer.position.x = THREE.MathUtils.clamp(
+    awayPlayer.position.x, -32, 32
+  );
+
+  awayPlayer.position.z = THREE.MathUtils.clamp(
+    awayPlayer.position.z, -50, 50
+  );
+}
+
+function movePlayer() {
+  moveAwayAI();
+
+  const oldX = player.position.x;
+  const oldZ = player.position.z;
+
+  if (joystickActive) {
+    player.position.x += joystickX * playerSpeed;
+    player.position.z += joystickY * playerSpeed;
+
+    player.position.x = THREE.MathUtils.clamp(
+      player.position.x, -32, 32
+    );
+
+    player.position.z = THREE.MathUtils.clamp(
+      player.position.z, -50, 50
+    );
+  }
+
+  const moveX = player.position.x - oldX;
+  const moveZ = player.position.z - oldZ;
+
+  if (Math.hypot(moveX, moveZ) > 0.001) {
+    playerFacing.set(moveX, 0, moveZ).normalize();
+  }
+
+  const distance = Math.hypot(
+    ball.position.x - player.position.x,
+    ball.position.z - player.position.z
+  );
+
+  // دفع الكرة عند الاقتراب والتحرك نحوها
+  if (distance < 1.35 && Math.hypot(moveX, moveZ) > 0.001) {
+    const towardX = (ball.position.x - player.position.x) / Math.max(distance, 0.001);
+    const towardZ = (ball.position.z - player.position.z) / Math.max(distance, 0.001);
+
+    const movementLength = Math.hypot(moveX, moveZ);
+    const directionX = moveX / movementLength;
+    const directionZ = moveZ / movementLength;
+
+    const towardBall = directionX * towardX + directionZ * towardZ;
+
+    if (towardBall > 0.2) {
+      ballVelocity.x += directionX * 0.22;
+      ballVelocity.z += directionZ * 0.22;
+    }
+  }
+
+  // تحريك الكرة وتطبيق الاحتكاك
+  ball.position.x += ballVelocity.x;
+  ball.position.z += ballVelocity.z;
+
+  updateGoalkeepers();
+
+  ballVelocity.multiplyScalar(ballFriction);
+
+  if (ballVelocity.length() < 0.002) {
+    ballVelocity.set(0, 0, 0);
+  }
+
+  ball.rotation.x += ballVelocity.z * 0.08;
+  ball.rotation.z -= ballVelocity.x * 0.08;
+
+  requestAnimationFrame(movePlayer);
+}
+
+movePlayer();
+
+
+
+// ==================================
+// مراقبة اتجاه الهاتف
+// ==================================
+
+function updateRotateScreen() {
+  const rotateScreen = document.getElementById('rotate-screen');
+
+  if (!rotateScreen) return;
+
+  const isPortrait = window.innerHeight > window.innerWidth;
+
+  rotateScreen.style.display = isPortrait ? 'flex' : 'none';
+}
+
+window.addEventListener('resize', updateRotateScreen);
+window.addEventListener('orientationchange', updateRotateScreen);
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', updateRotateScreen);
+}
+
+updateRotateScreen();
+
+
+// ==================================
+// التدوير التلقائي للوضع الأفقي
+// ==================================
+
+function enableLandscapeMode() {
+  const root = document.documentElement;
+
+  if (root.requestFullscreen) {
+    root.requestFullscreen()
+      .then(() => {
+        if (screen.orientation?.lock) {
+          return screen.orientation.lock('landscape');
+        }
+      })
+      .catch(error => {
+        console.log('تعذر تفعيل الوضع الأفقي تلقائياً:', error);
+      });
+  }
+}
+
+document.addEventListener('pointerdown', enableLandscapeMode, { once: true });

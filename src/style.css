@@ -1,0 +1,225 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #071b16;
+  font-family: Arial, sans-serif;
+}
+
+#game {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#hud {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: min(90%, 340px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.72);
+  color: white;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+
+.score strong {
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#clock {
+  font-size: 16px;
+  font-weight: bold;
+  color: #8dff9c;
+}
+
+#loading {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  background: #071b16;
+  font-size: 20px;
+}
+
+
+/* عصا التحكم الافتراضية */
+#joystick {
+  position: absolute;
+  bottom: 35px;
+  left: 25px;
+  width: 145px;
+  height: 145px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+#joystick-base {
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  background: rgba(20, 30, 35, 0.45);
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+#joystick-knob {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffffff, #8fa4b5);
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transform: translate(0px, 0px);
+  touch-action: none;
+}
+
+
+
+/* زر التسديد */
+#shoot-button {
+  position: absolute;
+  bottom: 65px;
+  right: 28px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.8);
+  background: linear-gradient(145deg, #ed5547, #a51f18);
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+  z-index: 25;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#shoot-button:active {
+  transform: scale(0.92);
+  background: #871b16;
+}
+
+
+/* زر التمرير */
+#pass-button {
+  position: absolute;
+  bottom: 185px;
+  right: 28px;
+  width: 85px;
+  height: 85px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.8);
+  background: linear-gradient(145deg, #438ce5, #174c9a);
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+  z-index: 25;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#pass-button:active {
+  transform: scale(0.92);
+  background: #123c78;
+}
+
+
+/* شاشة طلب تدوير الهاتف */
+#rotate-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: linear-gradient(145deg, #071b16, #123d32);
+  color: white;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 25px;
+  font-family: Arial, sans-serif;
+}
+
+#rotate-screen .rotate-icon {
+  font-size: 75px;
+  transform: rotate(90deg);
+  margin-bottom: 25px;
+  animation: rotatePhone 2s ease-in-out infinite;
+}
+
+#rotate-screen h2 {
+  font-size: 27px;
+  margin: 10px 0;
+}
+
+#rotate-screen p {
+  font-size: 16px;
+  line-height: 1.8;
+  max-width: 300px;
+  color: #d0e5dc;
+}
+
+#rotate-screen .rotate-hint {
+  margin-top: 25px;
+  color: #75edaa;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+@keyframes rotatePhone {
+  0%, 100% { transform: rotate(90deg); }
+  50% { transform: rotate(0deg); }
+}
+
+/* تظهر الشاشة في الوضع العمودي فقط */
+@media screen and (orientation: portrait) {
+  #rotate-screen {
+    display: flex;
+  }
+}
+
+/* إلغاء شاشة طلب تدوير الهاتف */
+#rotate-screen {
+  display: none !important;
+}
