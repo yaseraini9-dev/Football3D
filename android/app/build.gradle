@@ -2,6 +2,17 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+
+def releaseSigningReady =
+        releaseStorePath &&
+        releaseStorePassword &&
+        releaseKeyAlias &&
+        releaseKeyPassword
+
 android {
     namespace 'com.vortexfc.game'
     compileSdk 36
@@ -10,8 +21,39 @@ android {
         applicationId 'com.vortexfc.game'
         minSdk 24
         targetSdk 36
-
         versionCode 1
         versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (releaseSigningReady) {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease") {
+        doFirst {
+            if (!releaseSigningReady) {
+                throw new GradleException(
+                    "Release signing secrets are missing!"
+                )
+            }
+        }
     }
 }
