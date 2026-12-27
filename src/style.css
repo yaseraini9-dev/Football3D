@@ -165,3 +165,126 @@ canvas {
 }
 
 
+
+/* =================================
+   VORTEX FC - MAIN MENU
+================================= */
+
+#main-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(20,110,65,.45), transparent 55%),
+    linear-gradient(145deg, #06140f, #0b2c20 55%, #030b08);
+  color: white;
+}
+
+.menu-background {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, #030b08 5%, transparent 80%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 48px,
+      rgba(255,255,255,.018) 49px,
+      transparent 50px
+    );
+  opacity: .9;
+}
+
+.menu-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 25px;
+}
+
+.brand-mark {
+  width: 90px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #8dff9c;
+  transform: rotate(45deg);
+  color: #8dff9c;
+  font-size: 58px;
+  font-weight: 900;
+  font-style: italic;
+  text-shadow: 0 0 20px rgba(141,255,156,.5);
+  box-shadow: 0 0 35px rgba(50,220,110,.15);
+  margin-bottom: 35px;
+}
+
+.brand-name {
+  direction: ltr;
+  font-size: clamp(38px, 10vw, 58px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 0 5px 25px rgba(0,0,0,.5);
+}
+
+.brand-name span {
+  color: #8dff9c;
+}
+
+.brand-subtitle {
+  direction: ltr;
+  color: #a9c9b3;
+  font-size: 10px;
+  letter-spacing: 5px;
+  margin-top: 9px;
+}
+
+.menu-divider {
+  width: 90px;
+  height: 3px;
+  background: #8dff9c;
+  margin: 35px 0;
+  box-shadow: 0 0 15px #8dff9c;
+}
+
+#play-now {
+  width: min(80%, 280px);
+  padding: 18px;
+  border: 1px solid #b5ffc0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #a1ffad, #36b96a);
+  color: #062013;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  box-shadow: 0 8px 30px rgba(54,185,106,.25);
+}
+
+#play-now:active {
+  transform: scale(.96);
+}
+
+.menu-footer {
+  direction: ltr;
+  margin-top: 55px;
+  color: #a2b9a8;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.menu-version {
+  direction: ltr;
+  margin-top: 18px;
+  color: #60796a;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+

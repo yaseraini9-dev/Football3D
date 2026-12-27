@@ -1,43 +1,57 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071b16">
-  <title>Football 3D</title>
-  <link rel="stylesheet" href="/src/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#071b16">
+<title>VORTEX FC</title>
+<link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <div id="game">
+<div id="game">
 
-    <div id="loading">جاري تجهيز الملعب...</div>
+  <!-- الشاشة الرئيسية -->
+  <section id="main-menu">
+    <div class="menu-background"></div>
+    <div class="menu-content">
+      <div class="brand-mark">V</div>
+      <div class="brand-name">VORTEX <span>FC</span></div>
+      <div class="brand-subtitle">THE GAME STARTS HERE</div>
 
-    <!-- لوحة النتيجة والوقت -->
-    <div id="hud">
-      <div class="score">
-        <span>HOME</span>
-        <strong id="score">0 - 0</strong>
-        <span>AWAY</span>
-      </div>
-      <div id="clock">00:00</div>
+      <div class="menu-divider"></div>
+
+      <button id="play-now" type="button">PLAY NOW</button>
+
+      <div class="menu-footer">FOOTBALL • PASSION • VICTORY</div>
+      <div class="menu-version">VORTEX FC · PRE-ALPHA</div>
     </div>
+  </section>
 
-    <!-- عصا التحكم الافتراضية -->
-    <div id="joystick">
-      <div id="joystick-base">
-        <div id="joystick-knob"></div>
-      </div>
+  <!-- الملعب -->
+  <div id="loading">جاري تجهيز الملعب...</div>
+
+  <!-- لوحة النتيجة والوقت -->
+  <div id="hud">
+    <div class="score">
+      <span>HOME</span>
+      <strong id="score">0 - 0</strong>
+      <span>AWAY</span>
     </div>
-
-    <!-- زر التسديد -->
-    <button id="shoot-button" type="button">SHOOT</button>
-    <button id="pass-button" type="button">PASS</button>
-
+    <div id="clock">00:00</div>
   </div>
 
-  
-    <script type="module" src="/src/main.js"></script>
+  <!-- عصا التحكم -->
+  <div id="joystick">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <button id="shoot-button" type="button">SHOOT</button>
+  <button id="pass-button" type="button">PASS</button>
+
+</div>
+
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
-

@@ -456,6 +456,14 @@ const awayGoalkeeper = createGoalkeeper(0x22c9c9, -48.5);
 // إخفاء شاشة التحميل
 document.getElementById('loading').style.display = 'none';
 
+// القائمة الرئيسية وزر بدء المباراة
+const mainMenu = document.getElementById('main-menu');
+const playButton = document.getElementById('play-now');
+
+playButton.addEventListener('click', () => {
+  mainMenu.style.display = 'none';
+});
+
 // حلقة العرض
 // ==================================
 // كاميرا متابعة اللاعب الأزرق
