@@ -45,11 +45,11 @@ sun.position.set(-20, 35, 20);
 sun.castShadow = true;
 scene.add(sun);
 
-// أرضية الملعب
+// أرضية الملعب - عشب مخطط احترافي
 const grass = new THREE.Mesh(
   new THREE.PlaneGeometry(68, 105),
   new THREE.MeshStandardMaterial({
-    color: 0x237a35,
+    color: 0x287a35,
     roughness: 1
   })
 );
@@ -57,6 +57,25 @@ const grass = new THREE.Mesh(
 grass.rotation.x = -Math.PI / 2;
 grass.receiveShadow = true;
 scene.add(grass);
+
+// شرائط العشب المتناوبة
+const stripeColors = [0x328b3d, 0x246f30];
+const stripeWidth = 105 / 10;
+
+for (let i = 0; i < 10; i++) {
+  const stripe = new THREE.Mesh(
+    new THREE.PlaneGeometry(68, stripeWidth),
+    new THREE.MeshStandardMaterial({
+      color: stripeColors[i % 2],
+      roughness: 1
+    })
+  );
+
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(0, 0.012, -52.5 + stripeWidth * (i + 0.5));
+  stripe.receiveShadow = true;
+  scene.add(stripe);
+}
 
 // ==================================
 // مدرجات الاستاد والمقاعد
