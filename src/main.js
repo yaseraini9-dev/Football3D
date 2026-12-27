@@ -763,9 +763,11 @@ function updateRotateScreen() {
 
   if (!rotateScreen) return;
 
-  const isPortrait = window.innerHeight > window.innerWidth;
+  const isLandscape =
+    window.matchMedia('(orientation: landscape)').matches ||
+    screen.orientation?.type?.startsWith('landscape');
 
-  rotateScreen.style.display = isPortrait ? 'flex' : 'none';
+  rotateScreen.style.display = isLandscape ? 'none' : 'flex';
 }
 
 window.addEventListener('resize', updateRotateScreen);
