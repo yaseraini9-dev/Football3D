@@ -755,49 +755,8 @@ movePlayer();
 
 
 // ==================================
-// مراقبة اتجاه الهاتف
+// وضع اللعب الأفقي
 // ==================================
 
-function updateRotateScreen() {
-  const rotateScreen = document.getElementById('rotate-screen');
-
-  if (!rotateScreen) return;
-
-  const isLandscape =
-    window.matchMedia('(orientation: landscape)').matches ||
-    screen.orientation?.type?.startsWith('landscape');
-
-  rotateScreen.style.display = isLandscape ? 'none' : 'flex';
-}
-
-window.addEventListener('resize', updateRotateScreen);
-window.addEventListener('orientationchange', updateRotateScreen);
-
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', updateRotateScreen);
-}
-
-updateRotateScreen();
-
-
-// ==================================
-// التدوير التلقائي للوضع الأفقي
-// ==================================
-
-function enableLandscapeMode() {
-  const root = document.documentElement;
-
-  if (root.requestFullscreen) {
-    root.requestFullscreen()
-      .then(() => {
-        if (screen.orientation?.lock) {
-          return screen.orientation.lock('landscape');
-        }
-      })
-      .catch(error => {
-        console.log('تعذر تفعيل الوضع الأفقي تلقائياً:', error);
-      });
-  }
-}
-
-document.addEventListener('pointerdown', enableLandscapeMode, { once: true });
+// اتجاه الشاشة يُفرض من إعدادات Android.
+// لا نعرض أي شاشة تطلب من اللاعب تدوير الهاتف.
