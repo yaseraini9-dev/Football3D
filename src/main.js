@@ -588,6 +588,7 @@ const scoreDisplay = document.getElementById("score");
 let homeScore = 0;
 let awayScore = 0;
 let matchPaused = false;
+let userPaused = false;
 
 // ==================================
 // نظام التسديد
@@ -753,7 +754,7 @@ function registerGoal(team) {
 }
 
 function movePlayer() {
-  if (matchPaused) {
+  if (matchPaused || userPaused) {
     requestAnimationFrame(movePlayer);
     return;
   }
@@ -856,6 +857,22 @@ function movePlayer() {
 }
 
 movePlayer();
+
+// إيقاف المباراة وإدارة الفريق
+const pauseButton = document.getElementById('pause-button');
+const resumeButton = document.getElementById('resume-button');
+const teamManagement = document.getElementById('team-management');
+
+pauseButton.addEventListener('click', () => {
+  userPaused = true;
+  teamManagement.hidden = false;
+});
+
+resumeButton.addEventListener('click', () => {
+  teamManagement.hidden = true;
+  userPaused = false;
+});
+
 
 
 

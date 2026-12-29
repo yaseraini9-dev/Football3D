@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#071b16">
 <title>VORTEX FC</title>
-  <script type="module" crossorigin src="./assets/index-9spsXS7r.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bp9T2gC4.css">
+  <script type="module" crossorigin src="./assets/index-aRz0fuVN.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cndxb9LY.css">
 </head>
 <body>
 <div id="game">
@@ -39,6 +39,7 @@
       <span>AWAY</span>
     </div>
     <div id="clock">00:00</div>
+    <button id="pause-button" type="button">Ⅱ</button>
   </div>
 
   <!-- عصا التحكم -->
@@ -50,6 +51,24 @@
 
   <button id="shoot-button" type="button">SHOOT</button>
   <button id="pass-button" type="button">PASS</button>
+
+  <!-- إدارة المباراة -->
+  <section id="team-management" hidden>
+    <div class="management-panel">
+      <h2>VORTEX FC</h2>
+      <p>MATCH PAUSED</p>
+      <button id="resume-button" type="button">RESUME MATCH</button>
+      <div class="management-tabs">
+        <button type="button" id="starting-tab">STARTING XI</button>
+        <button type="button" id="bench-tab">SUBSTITUTES</button>
+      </div>
+      <div id="team-list"></div>
+      <div class="coach-card">
+        <span>COACH</span>
+        <strong id="coach-name">VORTEX COACH</strong>
+      </div>
+    </div>
+  </section>
 
 </div>
 

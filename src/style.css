@@ -288,3 +288,101 @@ canvas {
   letter-spacing: 2px;
 }
 
+
+/* زر إيقاف المباراة */
+#pause-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(141,255,156,.7);
+  border-radius: 9px;
+  background: rgba(20,70,45,.9);
+  color: #8dff9c;
+  font-size: 21px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* نافذة إدارة المباراة */
+#team-management {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(0, 8, 5, 0.92);
+  color: white;
+}
+
+#team-management[hidden] {
+  display: none;
+}
+
+.management-panel {
+  width: min(100%, 430px);
+  max-height: 90%;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid rgba(141,255,156,.35);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #102b20, #07150f);
+}
+
+.management-panel h2 {
+  text-align: center;
+  color: #8dff9c;
+  font-size: 25px;
+}
+
+.management-panel > p {
+  margin: 8px 0 18px;
+  text-align: center;
+  color: #a9c9b3;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+#resume-button {
+  width: 100%;
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #8dff9c;
+  color: #062013;
+  font-weight: 900;
+}
+
+.management-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.management-tabs button {
+  flex: 1;
+  padding: 11px 5px;
+  border: 1px solid #426b50;
+  border-radius: 7px;
+  background: #173b29;
+  color: white;
+  font-weight: bold;
+}
+
+#team-list {
+  display: grid;
+  gap: 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.coach-card {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 8px;
+  background: #173b29;
+  color: #8dff9c;
+}
