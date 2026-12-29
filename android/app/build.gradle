@@ -13,6 +13,10 @@ def releaseSigningReady =
         releaseKeyAlias &&
         releaseKeyPassword
 
+dependencies {
+    implementation "androidx.webkit:webkit:1.14.0"
+}
+
 android {
     namespace 'com.vortexfc.game'
     compileSdk 36
