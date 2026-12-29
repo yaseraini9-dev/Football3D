@@ -584,6 +584,11 @@ joystickBase.addEventListener('pointercancel', stopJoystick);
 const ballVelocity = new THREE.Vector3(0, 0, 0);
 const ballFriction = 0.985;
 
+const scoreDisplay = document.getElementById("score");
+let homeScore = 0;
+let awayScore = 0;
+let matchPaused = false;
+
 // ==================================
 // نظام التسديد
 // ==================================
@@ -711,7 +716,48 @@ function moveAwayAI() {
   );
 }
 
+function resetKickoff() {
+  ball.position.set(0, 0.65, 0);
+  ballVelocity.set(0, 0, 0);
+
+  player.position.set(0, 0, 5);
+  awayPlayer.position.set(0, 0, -5);
+
+  homeGoalkeeper.position.set(0, 0, 48.5);
+  awayGoalkeeper.position.set(0, 0, -48.5);
+
+  joystickX = 0;
+  joystickY = 0;
+  joystickActive = false;
+  activePointer = null;
+  joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+function registerGoal(team) {
+  if (matchPaused) return;
+
+  matchPaused = true;
+
+  if (team === "HOME") {
+    homeScore++;
+  } else {
+    awayScore++;
+  }
+
+  scoreDisplay.textContent = `${homeScore} - ${awayScore}`;
+
+  setTimeout(() => {
+    resetKickoff();
+    matchPaused = false;
+  }, 2000);
+}
+
 function movePlayer() {
+  if (matchPaused) {
+    requestAnimationFrame(movePlayer);
+    return;
+  }
+
   moveAwayAI();
 
   const oldX = player.position.x;
@@ -760,8 +806,40 @@ function movePlayer() {
   }
 
   // تحريك الكرة وتطبيق الاحتكاك
+  const previousBallZ = ball.position.z;
   ball.position.x += ballVelocity.x;
   ball.position.z += ballVelocity.z;
+
+  let crossedGoalLine = false;
+  let goalTeam = null;
+
+  if (previousBallZ > -52.5 && ball.position.z <= -52.5) {
+    crossedGoalLine = true;
+    goalTeam = "HOME";
+  } else if (previousBallZ < 52.5 && ball.position.z >= 52.5) {
+    crossedGoalLine = true;
+    goalTeam = "AWAY";
+  }
+
+  if (crossedGoalLine) {
+    const goalLineZ = goalTeam === "HOME" ? -52.5 : 52.5;
+    const travelZ = ball.position.z - previousBallZ;
+    const crossingRatio = (goalLineZ - previousBallZ) / travelZ;
+    const crossingX = ball.position.x - ballVelocity.x +
+      ballVelocity.x * crossingRatio;
+
+    const insideGoal = Math.abs(crossingX) <= 3.01;
+    const belowCrossbar = ball.position.y <= 1.79;
+
+    if (insideGoal && belowCrossbar) {
+      registerGoal(goalTeam);
+    }
+  }
+
+  if (matchPaused) {
+    requestAnimationFrame(movePlayer);
+    return;
+  }
 
   updateGoalkeepers();
 
