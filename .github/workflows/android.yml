@@ -11,10 +11,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build Web Assets
+        run: |
+          npm ci
+          npm run build
+          rm -rf android/app/src/main/assets/*
+          cp -r dist/. android/app/src/main/assets/
 
       - name: Setup Java
         uses: actions/setup-java@v4

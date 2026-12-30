@@ -1,4 +1,5 @@
 import { getFormationPosition } from './formation.js';
+import { createReferee } from './referee.js';
 
 import { createTeamSquad } from './team-management.js';
 import { VORTEX_DATABASE, getRatingClass } from './player-database.js';
@@ -560,7 +561,8 @@ backToMenuButton.addEventListener('click', () => {
 });
 
 confirmMatchButton.addEventListener('click', () => {
-  const homeClub = VORTEX_DATABASE.clubs.find(
+  try {
+    const homeClub = VORTEX_DATABASE.clubs.find(
     (club) => club.id === homeClubSelect.value
   );
   const awayClub = VORTEX_DATABASE.clubs.find(
@@ -581,7 +583,14 @@ confirmMatchButton.addEventListener('click', () => {
   document.getElementById('home-team-name').textContent = homeClub.name;
   document.getElementById('away-team-name').textContent = awayClub.name;
 
+  referee.startMatch();
   clubSelection.hidden = true;
+  mainMenu.style.display = 'none';
+    alert('تم تجهيز المباراة بنجاح.');
+  } catch (error) {
+    console.error(error);
+    alert('خطأ أثناء تجهيز المباراة:\n' + (error.stack || error.message));
+  }
 });
 
 updateClubSelection();
@@ -596,6 +605,7 @@ const lookTarget = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
+  updateMatchClock();
 
   // موقع الكاميرا خلف اللاعب وعلى ارتفاع مناسب
   cameraTarget.set(
@@ -618,7 +628,6 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-animate();
 
 // ملاءمة الشاشة
 window.addEventListener('resize', () => {
@@ -707,10 +716,33 @@ const ballVelocity = new THREE.Vector3(0, 0, 0);
 const ballFriction = 0.985;
 
 const scoreDisplay = document.getElementById("score");
+const clockDisplay = document.getElementById("clock");
+const referee = createReferee();
 let homeScore = 0;
 let awayScore = 0;
 let matchPaused = false;
 let userPaused = false;
+let matchSeconds = 0;
+let lastClockUpdate = performance.now();
+
+function updateMatchClock() {
+  const now = performance.now();
+  const delta = Math.min((now - lastClockUpdate) / 1000, 0.25);
+  lastClockUpdate = now;
+
+  if (!matchPaused && !userPaused && referee.getStatus().isPlaying) {
+    matchSeconds += delta;
+  }
+
+  const minutes = Math.floor(matchSeconds / 60);
+  const seconds = Math.floor(matchSeconds % 60);
+
+  clockDisplay.textContent =
+    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+animate();
+
 
 // ==================================
 // نظام التسديد
@@ -879,7 +911,7 @@ function registerGoal(team) {
 }
 
 function movePlayer() {
-  if (matchPaused || userPaused) {
+  if (matchPaused || userPaused || !referee.getStatus().isPlaying) {
     requestAnimationFrame(movePlayer);
     return;
   }
