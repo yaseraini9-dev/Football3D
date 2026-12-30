@@ -1,4 +1,7 @@
+import { getFormationPosition } from './formation.js';
 
+import { createTeamSquad } from './team-management.js';
+import { VORTEX_DATABASE, getRatingClass } from './player-database.js';
 import * as THREE from 'three';
 
 // إعداد المشهد
@@ -372,22 +375,29 @@ ball.position.set(0, 0.65, 0);
 ball.castShadow = true;
 scene.add(ball);
 
-// لاعب تجريبي
-const player = new THREE.Group();
+// إنشاء مجسم لاعب قابل لإعادة الاستخدام
+function createPlayerModel(color, position = new THREE.Vector3()) {
+  const model = new THREE.Group();
 
-const body = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
-  new THREE.MeshStandardMaterial({
-    color: 0x1764d1
-  })
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
+    new THREE.MeshStandardMaterial({ color })
+  );
+
+  body.position.y = 1.5;
+  body.castShadow = true;
+  model.add(body);
+
+  model.position.copy(position);
+  scene.add(model);
+
+  return model;
+}
+
+let player = createPlayerModel(
+  0x1764d1,
+  new THREE.Vector3(0, 0, 5)
 );
-
-body.position.y = 1.5;
-body.castShadow = true;
-player.add(body);
-
-player.position.set(0, 0, 5);
-scene.add(player);
 
 // ==================================
 // نظام الفريقين
@@ -407,21 +417,10 @@ const teams = {
 };
 
 // إنشاء لاعب الفريق الأحمر
-const awayPlayer = new THREE.Group();
-
-const awayBody = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
-  new THREE.MeshStandardMaterial({
-    color: teams.away.color
-  })
+const awayPlayer = createPlayerModel(
+  teams.away.color,
+  new THREE.Vector3(0, 0, -5)
 );
-
-awayBody.position.y = 1.5;
-awayBody.castShadow = true;
-awayPlayer.add(awayBody);
-
-awayPlayer.position.set(0, 0, -5);
-scene.add(awayPlayer);
 
 teams.away.players.push(awayPlayer);
 
@@ -453,16 +452,139 @@ const homeGoalkeeper = createGoalkeeper(0xf5d442, 48.5);
 // AWAY يحمي المرمى عند -52.5
 const awayGoalkeeper = createGoalkeeper(0x22c9c9, -48.5);
 
+// إنشاء مجسمات التشكيلة الأساسية 4-3-3
+let homeFieldModels = [];
+let awayFieldModels = [];
+
+function buildMatchLineups() {
+  // إزالة المجسمات الإضافية من اختيار سابق
+  [...homeFieldModels, ...awayFieldModels].forEach((model) => {
+    scene.remove(model);
+  });
+
+  homeFieldModels = [];
+  awayFieldModels = [];
+
+  const homePlayers = selectedSquads.home.starters;
+  const awayPlayers = selectedSquads.away.starters;
+
+  // الحارسان ورأسا الحربة موجودون مسبقاً
+  const homeGKPosition = getFormationPosition(0);
+  const awayGKPosition = getFormationPosition(0, true);
+
+  homeGoalkeeper.position.set(homeGKPosition.x, 0, homeGKPosition.z);
+  awayGoalkeeper.position.set(awayGKPosition.x, 0, awayGKPosition.z);
+
+  const homeSTPosition = getFormationPosition(10);
+  const awaySTPosition = getFormationPosition(10, true);
+
+  player.position.set(homeSTPosition.x, 0, homeSTPosition.z);
+  awayPlayer.position.set(awaySTPosition.x, 0, awaySTPosition.z);
+
+  player.userData.playerId = homePlayers[10].id;
+  awayPlayer.userData.playerId = awayPlayers[10].id;
+
+  // إنشاء اللاعبين من المركز الثاني حتى العاشر
+  for (let i = 1; i <= 9; i++) {
+    const homePosition = getFormationPosition(i);
+    const awayPosition = getFormationPosition(i, true);
+
+    const homeModel = createPlayerModel(
+      teams.home.color,
+      new THREE.Vector3(homePosition.x, 0, homePosition.z)
+    );
+
+    const awayModel = createPlayerModel(
+      teams.away.color,
+      new THREE.Vector3(awayPosition.x, 0, awayPosition.z)
+    );
+
+    homeModel.userData.playerId = homePlayers[i].id;
+    awayModel.userData.playerId = awayPlayers[i].id;
+
+    homeFieldModels.push(homeModel);
+    awayFieldModels.push(awayModel);
+  }
+
+  teams.home.players = [homeGoalkeeper, ...homeFieldModels, player];
+  teams.away.players = [awayGoalkeeper, ...awayFieldModels, awayPlayer];
+}
+
 // إخفاء شاشة التحميل
 document.getElementById('loading').style.display = 'none';
 
-// القائمة الرئيسية وزر بدء المباراة
+// القائمة الرئيسية واختيار الأندية
+let selectedSquads = { home: null, away: null };
 const mainMenu = document.getElementById('main-menu');
 const playButton = document.getElementById('play-now');
+const clubSelection = document.getElementById('club-selection');
+const homeClubSelect = document.getElementById('home-club-select');
+const awayClubSelect = document.getElementById('away-club-select');
+const confirmMatchButton = document.getElementById('confirm-match');
+const backToMenuButton = document.getElementById('back-to-menu');
+
+VORTEX_DATABASE.clubs.forEach((club) => {
+  const homeOption = new Option(club.name, club.id);
+  const awayOption = new Option(club.name, club.id);
+  homeClubSelect.add(homeOption);
+  awayClubSelect.add(awayOption);
+});
+
+function updateClubSelection() {
+  const homeId = homeClubSelect.value;
+  const awayId = awayClubSelect.value;
+
+  Array.from(awayClubSelect.options).forEach((option) => {
+    option.disabled = option.value !== '' && option.value === homeId;
+  });
+
+  Array.from(homeClubSelect.options).forEach((option) => {
+    option.disabled = option.value !== '' && option.value === awayId;
+  });
+
+  confirmMatchButton.disabled =
+    !homeId || !awayId || homeId === awayId;
+}
 
 playButton.addEventListener('click', () => {
   mainMenu.style.display = 'none';
+  clubSelection.hidden = false;
 });
+
+homeClubSelect.addEventListener('change', updateClubSelection);
+awayClubSelect.addEventListener('change', updateClubSelection);
+
+backToMenuButton.addEventListener('click', () => {
+  clubSelection.hidden = true;
+  mainMenu.style.display = 'flex';
+});
+
+confirmMatchButton.addEventListener('click', () => {
+  const homeClub = VORTEX_DATABASE.clubs.find(
+    (club) => club.id === homeClubSelect.value
+  );
+  const awayClub = VORTEX_DATABASE.clubs.find(
+    (club) => club.id === awayClubSelect.value
+  );
+
+  if (!homeClub || !awayClub || homeClub.id === awayClub.id) return;
+
+  selectedSquads.home = createTeamSquad(homeClub.id);
+  selectedSquads.away = createTeamSquad(awayClub.id);
+
+  buildMatchLineups();
+  updateSubstitutionOptions();
+
+  teams.home.name = homeClub.name;
+  teams.away.name = awayClub.name;
+
+  document.getElementById('home-team-name').textContent = homeClub.name;
+  document.getElementById('away-team-name').textContent = awayClub.name;
+
+  clubSelection.hidden = true;
+});
+
+updateClubSelection();
 
 // حلقة العرض
 // ==================================
@@ -721,8 +843,11 @@ function resetKickoff() {
   ball.position.set(0, 0.65, 0);
   ballVelocity.set(0, 0, 0);
 
-  player.position.set(0, 0, 5);
-  awayPlayer.position.set(0, 0, -5);
+  const homeST = getFormationPosition(10);
+  const awayST = getFormationPosition(10, true);
+
+  player.position.set(homeST.x, 0, homeST.z);
+  awayPlayer.position.set(awayST.x, 0, awayST.z);
 
   homeGoalkeeper.position.set(0, 0, 48.5);
   awayGoalkeeper.position.set(0, 0, -48.5);
@@ -863,8 +988,94 @@ const pauseButton = document.getElementById('pause-button');
 const resumeButton = document.getElementById('resume-button');
 const teamManagement = document.getElementById('team-management');
 
+const teamList = document.getElementById('team-list');
+const startingTab = document.getElementById('starting-tab');
+const benchTab = document.getElementById('bench-tab');
+
+const outgoingSelect = document.getElementById('outgoing-player');
+const incomingSelect = document.getElementById('incoming-player');
+const substitutionButton = document.getElementById('confirm-substitution');
+const substitutionStatus = document.getElementById('substitution-status');
+
+function updateSubstitutionOptions() {
+  const squad = selectedSquads.home;
+
+  outgoingSelect.replaceChildren();
+  incomingSelect.replaceChildren();
+
+  outgoingSelect.add(new Option('SELECT STARTER', ''));
+  incomingSelect.add(new Option('SELECT SUBSTITUTE', ''));
+
+  if (!squad) {
+    substitutionButton.disabled = true;
+    return;
+  }
+
+  squad.starters.forEach((player) => {
+    outgoingSelect.add(
+      new Option(`${player.position} - ${player.name}`, player.id)
+    );
+  });
+
+  squad.substitutes.forEach((player) => {
+    incomingSelect.add(
+      new Option(`${player.position} - ${player.name}`, player.id)
+    );
+  });
+
+  substitutionButton.disabled = true;
+  substitutionStatus.textContent = '';
+}
+
+function updateSubstitutionButton() {
+  substitutionButton.disabled =
+    !outgoingSelect.value || !incomingSelect.value;
+}
+
+outgoingSelect.addEventListener('change', updateSubstitutionButton);
+incomingSelect.addEventListener('change', updateSubstitutionButton);
+
+let currentRosterType = 'starters';
+
+function renderTeamList(type = currentRosterType) {
+  currentRosterType = type;
+  const squad = selectedSquads.home;
+  teamList.replaceChildren();
+
+  if (!squad) {
+    teamList.textContent = 'Choose your club first.';
+    return;
+  }
+
+  const heading = document.createElement('h3');
+  heading.textContent = squad.clubName + ' - ' +
+    (type === 'starters' ? 'STARTING XI' : 'SUBSTITUTES');
+  teamList.appendChild(heading);
+
+  const players = squad[type];
+  const list = document.createElement('ol');
+
+  players.forEach((player) => {
+    const item = document.createElement('li');
+    item.textContent = player.position + ' - ' + player.name;
+    list.appendChild(item);
+  });
+
+  teamList.appendChild(list);
+  document.getElementById('coach-name').textContent = squad.coach;
+}
+
+startingTab.addEventListener('click', () => {
+  renderTeamList('starters');
+});
+
+benchTab.addEventListener('click', () => {
+  renderTeamList('substitutes');
+});
+
 pauseButton.addEventListener('click', () => {
   userPaused = true;
+  renderTeamList('starters');
   teamManagement.hidden = false;
 });
 

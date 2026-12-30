@@ -5,26 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#071b16">
 <title>VORTEX FC</title>
-  <script type="module" crossorigin src="./assets/index-aRz0fuVN.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cndxb9LY.css">
+  <script type="module" crossorigin src="./assets/index-BrqKZwmH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cdvjopu0.css">
 </head>
 <body>
 <div id="game">
 
-  <!-- الشاشة الرئيسية -->
+  <!-- الشاشة الرئيسية - VORTEX FC -->
   <section id="main-menu">
     <div class="menu-background"></div>
+
     <div class="menu-content">
-      <div class="brand-mark">V</div>
-      <div class="brand-name">VORTEX <span>FC</span></div>
-      <div class="brand-subtitle">THE GAME STARTS HERE</div>
+      <header class="club-header">
+        <div class="brand-mark">V</div>
+        <div class="brand-name">VORTEX <span>FC</span></div>
+        <div class="brand-subtitle">ULTIMATE FOOTBALL EXPERIENCE</div>
+      </header>
 
-      <div class="menu-divider"></div>
+      <div class="club-status">
+        <span>CLUB LEVEL 1</span>
+        <span id="menu-coins">V-COINS: 0</span>
+      </div>
 
-      <button id="play-now" type="button">PLAY NOW</button>
+      <button id="play-now" type="button" class="main-play-button">
+        <span>▶</span> PLAY NOW
+      </button>
+
+      <div class="menu-section-title">CLUB CENTER</div>
+
+      <div class="club-menu-grid">
+        <button class="club-menu-card" id="market-button" type="button">
+          <span class="menu-card-icon">⇄</span>
+          <strong>TRANSFER MARKET</strong>
+          <small>سوق الانتقالات</small>
+        </button>
+
+        <button class="club-menu-card" id="squad-button" type="button">
+          <span class="menu-card-icon">♟</span>
+          <strong>MY SQUAD</strong>
+          <small>تشكيلتي</small>
+        </button>
+
+        <button class="club-menu-card" id="tournaments-button" type="button">
+          <span class="menu-card-icon">🏆</span>
+          <strong>TOURNAMENTS</strong>
+          <small>البطولات</small>
+        </button>
+
+        <button class="club-menu-card" id="coins-button" type="button">
+          <span class="menu-card-icon">◈</span>
+          <strong>V-COINS</strong>
+          <small>العملة</small>
+        </button>
+
+        <button class="club-menu-card" id="missions-button" type="button">
+          <span class="menu-card-icon">◎</span>
+          <strong>MISSIONS</strong>
+          <small>المهام</small>
+        </button>
+
+        <button class="club-menu-card" id="profile-button" type="button">
+          <span class="menu-card-icon">♙</span>
+          <strong>CLUB PROFILE</strong>
+          <small>ملف النادي</small>
+        </button>
+      </div>
 
       <div class="menu-footer">FOOTBALL • PASSION • VICTORY</div>
       <div class="menu-version">VORTEX FC · PRE-ALPHA</div>
+    </div>
+  </section>
+
+  <!-- شاشة اختيار الأندية -->
+  <section id="club-selection" hidden>
+    <div class="selection-panel">
+      <div class="selection-brand">VORTEX <span>FC</span></div>
+      <h2>CHOOSE YOUR CLUB</h2>
+      <p>اختر ناديك للمباراة</p>
+
+      <label for="home-club-select">YOUR CLUB</label>
+      <select id="home-club-select">
+        <option value="">SELECT YOUR CLUB</option>
+      </select>
+
+      <div class="versus-mark">VS</div>
+
+      <label for="away-club-select">OPPONENT CLUB</label>
+      <select id="away-club-select">
+        <option value="">SELECT OPPONENT</option>
+      </select>
+
+      <button id="confirm-match" type="button" disabled>
+        CONFIRM MATCH
+      </button>
+
+      <button id="back-to-menu" type="button">
+        BACK TO MENU
+      </button>
     </div>
   </section>
 
@@ -34,9 +111,9 @@
   <!-- لوحة النتيجة والوقت -->
   <div id="hud">
     <div class="score">
-      <span>HOME</span>
+      <span id="home-team-name">HOME</span>
       <strong id="score">0 - 0</strong>
-      <span>AWAY</span>
+      <span id="away-team-name">AWAY</span>
     </div>
     <div id="clock">00:00</div>
     <button id="pause-button" type="button">Ⅱ</button>
@@ -63,6 +140,26 @@
         <button type="button" id="bench-tab">SUBSTITUTES</button>
       </div>
       <div id="team-list"></div>
+
+      <div class="substitution-panel">
+        <h3>PLAYER SUBSTITUTION</h3>
+
+        <label for="outgoing-player">PLAYER TO SUB OUT</label>
+        <select id="outgoing-player">
+          <option value="">SELECT STARTER</option>
+        </select>
+
+        <label for="incoming-player">PLAYER TO SUB IN</label>
+        <select id="incoming-player">
+          <option value="">SELECT SUBSTITUTE</option>
+        </select>
+
+        <button id="confirm-substitution" type="button" disabled>
+          CONFIRM SUBSTITUTION
+        </button>
+
+        <p id="substitution-status"></p>
+      </div>
       <div class="coach-card">
         <span>COACH</span>
         <strong id="coach-name">VORTEX COACH</strong>
