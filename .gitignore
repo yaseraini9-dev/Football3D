@@ -6,3 +6,10 @@ dist/
 local.properties
 *.jks
 *.keystore
+
+# Local backups and debugging files
+*.backup*
+*.before-*
+backups/
+apk-check/
+logcat.txt

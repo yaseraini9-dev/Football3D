@@ -11,8 +11,7 @@ export const VORTEX_DATABASE = {
     { min: 80, max: 89.9, name: 'ELITE' },
     { min: 90, max: 94.9, name: 'WORLD CLASS' },
     { min: 95, max: 97.9, name: 'LEGENDARY' },
-    { min: 98, max: 99.9, name: 'EXCEPTIONAL' },
-    { min: 100, max: 100, name: 'V ICON' }
+    { min: 98, max: 99, name: 'EXCEPTIONAL' }
   ],
 
   clubs: [

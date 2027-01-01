@@ -114,57 +114,63 @@ canvas {
 
 
 
-/* زر التسديد */
+/* أزرار التحكم الدائرية - VORTEX FC */
+#action-controls {
+  position: absolute;
+  right: 22px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, 82px);
+  grid-template-rows: repeat(2, 82px);
+  gap: 12px;
+  z-index: 25;
+}
+
+#action-controls button {
+  position: static;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.85);
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+  touch-action: manipulation;
+  user-select: none;
+}
+
 #shoot-button {
-  position: absolute;
-  bottom: 65px;
-  right: 28px;
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  border: 4px solid rgba(255,255,255,0.8);
-  background: linear-gradient(145deg, #ed5547, #a51f18);
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-  letter-spacing: 1px;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-  z-index: 25;
-  touch-action: manipulation;
-  user-select: none;
+  background: linear-gradient(145deg, #e34b43, #871b16);
 }
 
-#shoot-button:active {
-  transform: scale(0.92);
-  background: #871b16;
-}
-
-
-/* زر التمرير */
 #pass-button {
-  position: absolute;
-  bottom: 185px;
-  right: 28px;
-  width: 85px;
-  height: 85px;
-  border-radius: 50%;
-  border: 4px solid rgba(255,255,255,0.8);
   background: linear-gradient(145deg, #438ce5, #174c9a);
-  color: white;
-  font-size: 17px;
-  font-weight: bold;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-  z-index: 25;
-  touch-action: manipulation;
-  user-select: none;
 }
 
-#pass-button:active {
+#through-ball-button {
+  background: linear-gradient(145deg, #e8b94b, #9b6810);
+}
+
+#sprint-button {
+  background: linear-gradient(145deg, #38a96a, #17633a);
+}
+
+#press-button {
+  background: linear-gradient(145deg, #438ce5, #174c9a);
+}
+
+#tackle-button {
+  background: linear-gradient(145deg, #e34b43, #871b16);
+}
+
+#switch-button {
+  background: linear-gradient(145deg, #e8b94b, #9b6810);
+}
+
+#action-controls button:active {
   transform: scale(0.92);
-  background: #123c78;
 }
-
-
 
 /* =================================
    VORTEX FC - MAIN MENU

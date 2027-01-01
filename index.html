@@ -93,7 +93,25 @@
       <select id="away-club-select">
         <option value="">SELECT OPPONENT</option>
       </select>
-
+<label for="match-duration">MATCH DURATION</label>
+<select id="match-duration">
+  <option value="5">5 MINUTES</option>
+  <option value="6">6 MINUTES</option>
+  <option value="7">7 MINUTES</option>
+  <option value="8" selected>8 MINUTES</option>
+  <option value="9">9 MINUTES</option>
+  <option value="10">10 MINUTES</option>
+  <option value="11">11 MINUTES</option>
+  <option value="12">12 MINUTES</option>
+  <option value="13">13 MINUTES</option>
+  <option value="14">14 MINUTES</option>
+  <option value="15">15 MINUTES</option>
+  <option value="16">16 MINUTES</option>
+  <option value="17">17 MINUTES</option>
+  <option value="18">18 MINUTES</option>
+  <option value="19">19 MINUTES</option>
+  <option value="20">20 MINUTES</option>
+</select>
       <button id="confirm-match" type="button" disabled>
         CONFIRM MATCH
       </button>
@@ -125,14 +143,34 @@
     </div>
   </div>
 
-  <button id="shoot-button" type="button">SHOOT</button>
-  <button id="pass-button" type="button">PASS</button>
+  <div id="action-controls">
+    <button id="shoot-button" type="button">SHOOT</button>
+    <button id="pass-button" type="button">PASS</button>
+    <button id="through-ball-button" type="button">THROUGH</button>
+    <button id="sprint-button" type="button">SPRINT</button>
+
+    <button id="press-button" type="button" hidden>PRESS</button>
+    <button id="tackle-button" type="button" hidden>TACKLE</button>
+    <button id="switch-button" type="button" hidden>SWITCH</button>
+  </div>
+<button id="kickoff-button" type="button" hidden>KICK OFF</button>
 
   <!-- إدارة المباراة -->
   <section id="team-management" hidden>
     <div class="management-panel">
       <h2>VORTEX FC</h2>
       <p>MATCH PAUSED</p>
+      <div id="halftime-panel" hidden>
+  <h2>HALF-TIME BREAK</h2>
+  <p>SECOND HALF STARTS IN</p>
+  <strong id="halftime-timer">01:00</strong>
+
+  <p>HOME TEAM</p>
+  <button id="home-ready" type="button">READY</button>
+
+  <p>AWAY TEAM</p>
+  <button id="away-ready" type="button">READY</button>
+</div>
       <button id="resume-button" type="button">RESUME MATCH</button>
       <div class="management-tabs">
         <button type="button" id="starting-tab">STARTING XI</button>

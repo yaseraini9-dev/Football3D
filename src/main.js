@@ -365,8 +365,9 @@ createGoal(52.5, 1);
 createGoal(-52.5, -1);
 
 // كرة القدم
+const ballRadius = 0.65;
 const ball = new THREE.Mesh(
-  new THREE.SphereGeometry(0.65, 32, 32),
+  new THREE.SphereGeometry(ballRadius, 32, 32),
   new THREE.MeshStandardMaterial({
     color: 0xffffff
   })
@@ -399,6 +400,8 @@ let player = createPlayerModel(
   0x1764d1,
   new THREE.Vector3(0, 0, 5)
 );
+
+const homeStriker = player;
 
 // ==================================
 // نظام الفريقين
@@ -469,6 +472,11 @@ function buildMatchLineups() {
   const homePlayers = selectedSquads.home.starters;
   const awayPlayers = selectedSquads.away.starters;
 
+  homeGoalkeeper.userData.playerId = homePlayers[0].id;
+  homeGoalkeeper.userData.formationIndex = 0;
+  awayGoalkeeper.userData.playerId = awayPlayers[0].id;
+  awayGoalkeeper.userData.formationIndex = 0;
+
   // الحارسان ورأسا الحربة موجودون مسبقاً
   const homeGKPosition = getFormationPosition(0);
   const awayGKPosition = getFormationPosition(0, true);
@@ -483,7 +491,9 @@ function buildMatchLineups() {
   awayPlayer.position.set(awaySTPosition.x, 0, awaySTPosition.z);
 
   player.userData.playerId = homePlayers[10].id;
+  player.userData.formationIndex = 10;
   awayPlayer.userData.playerId = awayPlayers[10].id;
+  awayPlayer.userData.formationIndex = 10;
 
   // إنشاء اللاعبين من المركز الثاني حتى العاشر
   for (let i = 1; i <= 9; i++) {
@@ -501,13 +511,15 @@ function buildMatchLineups() {
     );
 
     homeModel.userData.playerId = homePlayers[i].id;
+    homeModel.userData.formationIndex = i;
     awayModel.userData.playerId = awayPlayers[i].id;
+    awayModel.userData.formationIndex = i;
 
     homeFieldModels.push(homeModel);
     awayFieldModels.push(awayModel);
   }
 
-  teams.home.players = [homeGoalkeeper, ...homeFieldModels, player];
+  teams.home.players = [homeGoalkeeper, ...homeFieldModels, homeStriker];
   teams.away.players = [awayGoalkeeper, ...awayFieldModels, awayPlayer];
 }
 
@@ -522,6 +534,7 @@ const clubSelection = document.getElementById('club-selection');
 const homeClubSelect = document.getElementById('home-club-select');
 const awayClubSelect = document.getElementById('away-club-select');
 const confirmMatchButton = document.getElementById('confirm-match');
+const kickoffButton = document.getElementById('kickoff-button');
 const backToMenuButton = document.getElementById('back-to-menu');
 
 VORTEX_DATABASE.clubs.forEach((club) => {
@@ -571,11 +584,79 @@ confirmMatchButton.addEventListener('click', () => {
 
   if (!homeClub || !awayClub || homeClub.id === awayClub.id) return;
 
+  // Reset previous match before preparing a new one.
+  referee.reset();
+
+  homeScore = 0;
+  awayScore = 0;
+  scoreDisplay.textContent = '0 - 0';
+
+  matchSeconds = 0;
+  firstHalfAddedTime = 0;
+  secondHalfAddedTime = 0;
+  firstHalfAddedTimeSet = false;
+  secondHalfAddedTimeSet = false;
+  firstHalfEndSeconds = 45 * 60;
+  secondHalfEndSeconds = 90 * 60;
+  secondHalfStartSeconds = 45 * 60;
+
+  kickoffTeam = 'HOME';
+  firstHalfKickoffTeam = 'HOME';
+  isSecondHalf = false;
+
+  matchPaused = false;
+  userPaused = false;
+  lastClockUpdate = performance.now();
+
+  halftimeEndTime = 0;
+  halftimeStarted = false;
+  homeReady = false;
+  awayReady = false;
+
+  halftimePanel.hidden = true;
+  teamManagement.hidden = true;
+  document.querySelector('#team-management p').textContent = 'MATCH PAUSED';
+  resumeButton.hidden = false;
+  resumeButton.disabled = false;
+  resumeButton.textContent = 'RESUME MATCH';
+
+  homeReadyButton.disabled = false;
+  awayReadyButton.disabled = false;
+  homeReadyButton.textContent = 'READY';
+  awayReadyButton.textContent = 'READY';
+  halftimeTimer.textContent = '01:00';
+
+  clockDisplay.textContent = '00:00';
+  kickoffButton.hidden = false;
+
   selectedSquads.home = createTeamSquad(homeClub.id);
   selectedSquads.away = createTeamSquad(awayClub.id);
 
   buildMatchLineups();
   updateSubstitutionOptions();
+
+  // Reset gameplay controls and ball state for the new match.
+  sprintActive = false;
+  pressActive = false;
+
+  lastShotTime = 0;
+  shotPressStart = 0;
+  lastPassTime = 0;
+  passPressStart = 0;
+  passHoldDuration = 0;
+  lastTackleTime = 0;
+  lastThroughBallTime = 0;
+
+  controlMode = 'ATTACK';
+  shootButton.textContent = 'SHOOT';
+  passButton.textContent = 'PASS';
+  throughBallButton.textContent = 'THROUGH';
+
+  resetKickoff();
+
+  substitutionsUsed = 0;
+  substitutionWindowsUsed = 0;
+  substitutionWindowHasChanges = false;
 
   teams.home.name = homeClub.name;
   teams.away.name = awayClub.name;
@@ -583,10 +664,10 @@ confirmMatchButton.addEventListener('click', () => {
   document.getElementById('home-team-name').textContent = homeClub.name;
   document.getElementById('away-team-name').textContent = awayClub.name;
 
-  referee.startMatch();
   clubSelection.hidden = true;
   mainMenu.style.display = 'none';
-    alert('تم تجهيز المباراة بنجاح.');
+kickoffButton.hidden = false;
+ alert('تم تجهيز المباراة بنجاح.');
   } catch (error) {
     console.error(error);
     alert('خطأ أثناء تجهيز المباراة:\n' + (error.stack || error.message));
@@ -606,6 +687,7 @@ const lookTarget = new THREE.Vector3();
 function animate() {
   requestAnimationFrame(animate);
   updateMatchClock();
+  updateHalfTimeTimer();
 
   // موقع الكاميرا خلف اللاعب وعلى ارتفاع مناسب
   cameraTarget.set(
@@ -654,6 +736,23 @@ let activePointer = null;
 
 const joystickRadius = 35;
 const playerSpeed = 0.16;
+let sprintActive = false;
+
+const sprintButton = document.getElementById('sprint-button');
+
+sprintButton.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  sprintActive = true;
+  sprintButton.setPointerCapture(event.pointerId);
+});
+
+function stopSprint() {
+  sprintActive = false;
+}
+
+sprintButton.addEventListener('pointerup', stopSprint);
+sprintButton.addEventListener('pointercancel', stopSprint);
+sprintButton.addEventListener('lostpointercapture', stopSprint);
 
 function updateJoystick(event) {
   const rect = joystickBase.getBoundingClientRect();
@@ -713,17 +812,124 @@ joystickBase.addEventListener('pointercancel', stopJoystick);
 
 // فيزياء حركة الكرة
 const ballVelocity = new THREE.Vector3(0, 0, 0);
-const ballFriction = 0.985;
+let lastTouchTeam = null;
+let possessionTeam = 'NONE';
+let possessionPlayer = null;
+let controlMode = 'ATTACK';
+
+function findClosestBallPlayer() {
+  let closest = null;
+  let closestDistance = Infinity;
+
+  for (const team of ['HOME', 'AWAY']) {
+    const players = team === 'HOME'
+      ? teams.home.players
+      : teams.away.players;
+
+    for (const candidate of players) {
+      if (
+        candidate === homeGoalkeeper ||
+        candidate === awayGoalkeeper
+      ) continue;
+
+      const distance = Math.hypot(
+        ball.position.x - candidate.position.x,
+        ball.position.z - candidate.position.z
+      );
+
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest = { team, player: candidate, distance };
+      }
+    }
+  }
+
+  return closest;
+}
+
+function updatePossession() {
+  const closest = findClosestBallPlayer();
+  const ballSpeed = ballVelocity.length();
+
+  // الحفاظ على الاستحواذ أثناء المراوغة
+  if (possessionPlayer) {
+    const currentDistance = Math.hypot(
+      ball.position.x - possessionPlayer.position.x,
+      ball.position.z - possessionPlayer.position.z
+    );
+
+    if (currentDistance <= 2.0 && ballSpeed <= 0.35) {
+      return;
+    }
+  }
+
+  // منح الاستحواذ للاعب جديد عندما تصبح الكرة تحت سيطرته
+  if (!closest || closest.distance > 1.5 || ballSpeed > 0.12) {
+    possessionTeam = 'NONE';
+    possessionPlayer = null;
+    return;
+  }
+
+  possessionTeam = closest.team;
+  possessionPlayer = closest.player;
+}
+
+const ballGroundFriction = 0.985;
+const ballAirResistance = 0.999;
+const ballGravity = 0.018;
+const ballBounce = 0.48;
+const ballGroundY = ballRadius;
 
 const scoreDisplay = document.getElementById("score");
 const clockDisplay = document.getElementById("clock");
 const referee = createReferee();
 let homeScore = 0;
 let awayScore = 0;
+let kickoffTeam = 'HOME';
+let firstHalfKickoffTeam = 'HOME';
+let isSecondHalf = false;
 let matchPaused = false;
 let userPaused = false;
 let matchSeconds = 0;
+let firstHalfAddedTime = 0;
+let secondHalfAddedTime = 0;
+let firstHalfAddedTimeSet = false;
+let secondHalfAddedTimeSet = false;
+let firstHalfEndSeconds = 45 * 60;
+let secondHalfEndSeconds = 90 * 60;
+let secondHalfStartSeconds = 45 * 60;
+
 let lastClockUpdate = performance.now();
+
+function calculateAddedTime(half) {
+  const stats = referee.getStoppageStats();
+  const realSeconds = half === 1
+    ? stats.firstHalfSeconds
+    : stats.secondHalfSeconds;
+
+  const selectedDuration =
+    Number(document.getElementById('match-duration').value) || 8;
+
+  const virtualSeconds = realSeconds * (90 / selectedDuration);
+  return Math.ceil(virtualSeconds / 60);
+}
+
+function refreshAddedTimeAfterResume() {
+  const status = referee.getStatus();
+
+  if (status.half === 1 && firstHalfAddedTimeSet) {
+    firstHalfAddedTime = calculateAddedTime(1);
+    referee.setAddedTime(firstHalfAddedTime);
+    firstHalfEndSeconds = 45 * 60 + firstHalfAddedTime * 60;
+  }
+
+  if (status.half === 2 && secondHalfAddedTimeSet) {
+    secondHalfAddedTime = calculateAddedTime(2);
+    referee.setAddedTime(secondHalfAddedTime);
+    secondHalfEndSeconds =
+      secondHalfStartSeconds + 45 * 60 + secondHalfAddedTime * 60;
+  }
+}
 
 function updateMatchClock() {
   const now = performance.now();
@@ -731,7 +937,79 @@ function updateMatchClock() {
   lastClockUpdate = now;
 
   if (!matchPaused && !userPaused && referee.getStatus().isPlaying) {
-    matchSeconds += delta;
+    const selectedDuration =
+      Number(document.getElementById('match-duration').value) || 8;
+
+    matchSeconds += delta * (90 / selectedDuration);
+
+    if (
+      matchSeconds >= 45 * 60 &&
+      referee.getStatus().half === 1 &&
+      !firstHalfAddedTimeSet
+    ) {
+      firstHalfAddedTime = calculateAddedTime(1);
+      referee.setAddedTime(firstHalfAddedTime);
+      firstHalfEndSeconds = 45 * 60 + firstHalfAddedTime * 60;
+      firstHalfAddedTimeSet = true;
+    }
+
+    if (
+      matchSeconds >= firstHalfEndSeconds &&
+      referee.getStatus().half === 1
+    ) {
+      matchSeconds = firstHalfEndSeconds;
+      referee.beginHalfTime();
+
+      teamManagement.hidden = false;userPaused = true;
+     halftimeStarted = false;
+homeReady = false;
+awayReady = false;
+
+halftimeEndTime = performance.now() + 60000;
+halftimeTimer.textContent = '01:00';
+
+halftimePanel.hidden = false;
+resumeButton.hidden = true;
+
+homeReadyButton.disabled = false;
+awayReadyButton.disabled = false;
+
+homeReadyButton.textContent = 'READY';
+awayReadyButton.textContent = 'READY';
+      teamManagement.hidden = false;
+      document.querySelector('#team-management p').textContent =
+        'HALF TIME';
+      resumeButton.textContent = 'START SECOND HALF';
+
+      renderTeamList('starters');
+    }
+    if (
+      matchSeconds >= secondHalfStartSeconds + 45 * 60 &&
+      referee.getStatus().half === 2 &&
+      !secondHalfAddedTimeSet
+    ) {
+      secondHalfAddedTime = calculateAddedTime(2);
+      referee.setAddedTime(secondHalfAddedTime);
+      secondHalfEndSeconds =
+        secondHalfStartSeconds + 45 * 60 + secondHalfAddedTime * 60;
+      secondHalfAddedTimeSet = true;
+    }
+
+    if (
+      matchSeconds >= secondHalfEndSeconds &&
+      referee.getStatus().half === 2
+    ) {
+      matchSeconds = secondHalfEndSeconds;
+      referee.finishMatch();
+
+      userPaused = true;
+      teamManagement.hidden = false;
+      document.querySelector('#team-management p').textContent =
+        'FULL TIME';
+      resumeButton.textContent = 'MATCH FINISHED';
+      resumeButton.disabled = true;
+      renderTeamList('starters');
+    }
   }
 
   const minutes = Math.floor(matchSeconds / 60);
@@ -741,6 +1019,25 @@ function updateMatchClock() {
     `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+function updateHalfTimeTimer() {
+  if (halftimeStarted || !halftimeEndTime) return;
+
+  const remaining = Math.max(
+    0,
+    halftimeEndTime - performance.now()
+  );
+
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  halftimeTimer.textContent =
+    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+  if (remaining <= 0) {
+    startSecondHalfNow();
+  }
+}
 animate();
 
 
@@ -751,9 +1048,69 @@ animate();
 const playerFacing = new THREE.Vector3(0, 0, -1);
 
 const shootButton = document.getElementById('shoot-button');
+let pressActive = false;
+
+shootButton.addEventListener('pointerdown', (event) => {
+  if (controlMode === 'DEFENSE') {
+    pressActive = true;
+    shootButton.setPointerCapture(event.pointerId);
+  }
+});
+
+shootButton.addEventListener('pointerup', () => {
+  pressActive = false;
+});
+
+shootButton.addEventListener('pointercancel', () => {
+  pressActive = false;
+});
+
+shootButton.addEventListener('lostpointercapture', () => {
+  pressActive = false;
+});
+
+kickoffButton.addEventListener('click', () => {
+  if (referee.getStatus().isFinished) return;
+
+  const status = referee.getStatus();
+
+  const started = status.state === 'PRE_MATCH'
+    ? referee.startMatch()
+    : referee.resumePlay('ركلة بداية بعد توقف اللعب');
+
+  if (started) {
+    if (status.state !== 'PRE_MATCH') {
+      refreshAddedTimeAfterResume();
+    }
+
+if (status.state === 'PRE_MATCH') {
+  firstHalfKickoffTeam = kickoffTeam;
+  firstHalfAddedTime = 0;
+  firstHalfAddedTimeSet = false;
+  firstHalfEndSeconds = 45 * 60;
+}
+    resetKickoff();
+    kickoffButton.hidden = true;
+    userPaused = false;
+    matchPaused = false;
+  }
+});
+
 let lastShotTime = 0;
+let shotPressStart = 0;
+
+shootButton.addEventListener('pointerdown', () => {
+  if (controlMode !== 'ATTACK') return;
+  shotPressStart = performance.now();
+});
 
 shootButton.addEventListener('click', () => {
+  if (matchPaused || userPaused || !referee.getStatus().isPlaying) return;
+
+  if (controlMode === 'DEFENSE') {
+    return;
+  }
+
   const distance = Math.hypot(
     ball.position.x - player.position.x,
     ball.position.z - player.position.z
@@ -768,7 +1125,7 @@ shootButton.addEventListener('click', () => {
 
   // HOME يهاجم نحو المرمى عند Z = -52.5
   const targetX = 0;
-  const targetZ = -52.5;
+const targetZ = isSecondHalf ? 52.5 : -52.5;
 
   const direction = new THREE.Vector3(
     targetX - ball.position.x,
@@ -776,9 +1133,21 @@ shootButton.addEventListener('click', () => {
     targetZ - ball.position.z
   ).normalize();
 
-  // قوة التسديدة
-  ballVelocity.x = direction.x * 0.95;
-  ballVelocity.z = direction.z * 0.95;
+  // قوة التسديدة حسب مدة الضغط
+  const holdDuration = shotPressStart
+    ? performance.now() - shotPressStart
+    : 0;
+
+  const powerRatio = Math.min(1, Math.max(0, holdDuration / 1000));
+  const shotPower = 0.75 + powerRatio * 0.75;
+  const shotHeight = 0.18 + powerRatio * 0.37;
+
+  shotPressStart = 0;
+
+  ballVelocity.x = direction.x * shotPower;
+  ballVelocity.z = direction.z * shotPower;
+  ballVelocity.y = shotHeight;
+  lastTouchTeam = 'HOME';
 });
 
 // ==================================
@@ -787,8 +1156,116 @@ shootButton.addEventListener('click', () => {
 
 const passButton = document.getElementById('pass-button');
 let lastPassTime = 0;
+let passPressStart = 0;
+let passHoldDuration = 0;
+let lastTackleTime = 0;
+
+passButton.addEventListener('pointerdown', event => {
+  if (controlMode !== 'ATTACK') return;
+  event.preventDefault();
+  passHoldDuration = 0;
+  passPressStart = performance.now();
+  passButton.setPointerCapture(event.pointerId);
+});
+
+passButton.addEventListener('pointerup', () => {
+  if (passPressStart > 0) {
+    passHoldDuration = Math.min(
+      1200,
+      performance.now() - passPressStart
+    );
+  }
+  passPressStart = 0;
+});
+
+passButton.addEventListener('pointercancel', () => {
+  passPressStart = 0;
+  passHoldDuration = 0;
+});
+
+function findPassTarget() {
+  const direction = new THREE.Vector2(
+    joystickActive ? joystickX : playerFacing.x,
+    joystickActive ? joystickY : playerFacing.z
+  );
+
+  if (direction.lengthSq() < 0.01) {
+    direction.set(playerFacing.x, playerFacing.z);
+  }
+
+  direction.normalize();
+
+  const candidates = teams.home.players
+    .filter(teammate =>
+      teammate !== player && teammate !== homeGoalkeeper
+    )
+    .map(teammate => {
+      const dx = teammate.position.x - player.position.x;
+      const dz = teammate.position.z - player.position.z;
+      const distance = Math.hypot(dx, dz);
+
+      if (distance < 0.1) return null;
+
+      const alignment =
+        (dx * direction.x + dz * direction.y) / distance;
+
+      return {
+        teammate,
+        distance,
+        alignment,
+        score: alignment - distance * 0.002
+      };
+    })
+    .filter(candidate => candidate && candidate.alignment > 0.1)
+    .sort((a, b) => b.score - a.score);
+
+  return candidates[0]?.teammate ?? null;
+}
 
 passButton.addEventListener('click', () => {
+  const heldDuration = passHoldDuration;
+  passHoldDuration = 0;
+
+  if (matchPaused || userPaused || !referee.getStatus().isPlaying) return;
+
+  if (controlMode === 'DEFENSE') {
+    if (possessionTeam !== 'AWAY' || !possessionPlayer) return;
+
+    const dx = player.position.x - possessionPlayer.position.x;
+    const dz = player.position.z - possessionPlayer.position.z;
+    const opponentDistance = Math.hypot(dx, dz);
+
+    const ballDistance = Math.hypot(
+      ball.position.x - player.position.x,
+      ball.position.z - player.position.z
+    );
+
+    const opponentBallDistance = Math.hypot(
+      ball.position.x - possessionPlayer.position.x,
+      ball.position.z - possessionPlayer.position.z
+    );
+
+    if (opponentDistance > 1.25 || opponentDistance < 0.001) return;
+    if (ballDistance > 1.5) return;
+    if (opponentBallDistance > 1.5) return;
+
+    const now = performance.now();
+    if (now - lastTackleTime < 700) return;
+    lastTackleTime = now;
+
+    ball.position.x = player.position.x + playerFacing.x * 0.8;
+    ball.position.z = player.position.z + playerFacing.z * 0.8;
+    ball.position.y = ballGroundY;
+
+    ballVelocity.set(0, 0, 0);
+
+    lastTouchTeam = 'HOME';
+    possessionTeam = 'HOME';
+    possessionPlayer = player;
+
+    return;
+  }
+
   const distance = Math.hypot(
     ball.position.x - player.position.x,
     ball.position.z - player.position.z
@@ -801,15 +1278,178 @@ passButton.addEventListener('click', () => {
   if (now - lastPassTime < 400) return;
   lastPassTime = now;
 
-  ballVelocity.x = playerFacing.x * 0.48;
-  ballVelocity.z = playerFacing.z * 0.48;
+  const target = findPassTarget();
+
+  let directionX = playerFacing.x;
+  let directionZ = playerFacing.z;
+  let targetDistance = 12;
+
+  if (target) {
+    directionX = target.position.x - ball.position.x;
+    directionZ = target.position.z - ball.position.z;
+    targetDistance = Math.hypot(directionX, directionZ);
+
+    if (targetDistance > 0.001) {
+      directionX /= targetDistance;
+      directionZ /= targetDistance;
+    }
+  }
+
+  const holdRatio = Math.min(heldDuration / 1200, 1);
+
+  const passPower = Math.min(
+    0.95,
+    0.38 + holdRatio * 0.35 + Math.min(targetDistance * 0.008, 0.22)
+  );
+
+  ballVelocity.x = directionX * passPower;
+  ballVelocity.z = directionZ * passPower;
+
+  lastTouchTeam = 'HOME';
+});
+
+// التمريرة البينية
+const throughBallButton = document.getElementById('through-ball-button');
+
+function updateControlMode() {
+  const nextMode =
+    possessionTeam === 'HOME' ? 'ATTACK' :
+    possessionTeam === 'AWAY' ? 'DEFENSE' :
+    controlMode;
+
+  if (nextMode === controlMode) return;
+
+  controlMode = nextMode;
+  shootButton.textContent = controlMode === 'ATTACK' ? 'SHOOT' : 'PRESS';
+  passButton.textContent = controlMode === 'ATTACK' ? 'PASS' : 'TACKLE';
+  throughBallButton.textContent = controlMode === 'ATTACK' ? 'THROUGH' : 'SWITCH';
+}
+
+let lastThroughBallTime = 0;
+
+throughBallButton.addEventListener('click', () => {
+  if (matchPaused || userPaused || !referee.getStatus().isPlaying) return;
+
+  if (controlMode === 'DEFENSE') {
+    const candidates = teams.home.players
+      .filter(teammate =>
+        teammate !== player && teammate !== homeGoalkeeper
+      )
+      .map(teammate => {
+        const distance = Math.hypot(
+          ball.position.x - teammate.position.x,
+          ball.position.z - teammate.position.z
+        );
+
+        const data = VORTEX_DATABASE.players.find(
+          item => item.id === teammate.userData.playerId
+        );
+
+        const positionBonus = {
+          CB: 7,
+          CDM: 6,
+          RB: 4,
+          LB: 4,
+          CM: 2
+        };
+
+        return {
+          teammate,
+          distance,
+          score: distance - (positionBonus[data?.position] ?? 0)
+        };
+      })
+      .sort((a, b) => a.score - b.score);
+
+    if (candidates.length === 0) return;
+    if (candidates[0].distance > 35) return;
+
+    player = candidates[0].teammate;
+
+    const switchDx = ball.position.x - player.position.x;
+    const switchDz = ball.position.z - player.position.z;
+
+    if (Math.hypot(switchDx, switchDz) > 0.001) {
+      playerFacing.set(switchDx, 0, switchDz).normalize();
+    }
+
+    joystickX = 0;
+    joystickY = 0;
+    joystickActive = false;
+    return;
+  }
+
+
+  const distance = Math.hypot(
+    ball.position.x - player.position.x,
+    ball.position.z - player.position.z
+  );
+
+  if (distance > 3.2) return;
+
+  const now = performance.now();
+  if (now - lastThroughBallTime < 600) return;
+
+  const attackDirection = isSecondHalf ? 1 : -1;
+
+  const teammates = teams.home.players.filter(teammate => {
+    if (teammate === player || teammate === homeGoalkeeper) return false;
+
+    const forwardDistance =
+      (teammate.position.z - player.position.z) * attackDirection;
+
+    return forwardDistance > 1.5;
+  });
+
+  if (teammates.length === 0) return;
+
+  teammates.sort((a, b) => {
+    const score = teammate =>
+      Math.hypot(
+        teammate.position.x - player.position.x,
+        teammate.position.z - player.position.z
+      ) - (
+        (teammate.position.z - player.position.z) * attackDirection * 0.25
+      );
+
+    return score(a) - score(b);
+  });
+
+  const targetPlayer = teammates[0];
+
+  const targetX = THREE.MathUtils.clamp(
+    targetPlayer.position.x + playerFacing.x * 2,
+    -32,
+    32
+  );
+
+  const targetZ = THREE.MathUtils.clamp(
+    targetPlayer.position.z + attackDirection * 4.5,
+    -50,
+    50
+  );
+
+  const direction = new THREE.Vector3(
+    targetX - ball.position.x,
+    0,
+    targetZ - ball.position.z
+  ).normalize();
+
+  ballVelocity.x = direction.x * 0.68;
+  ballVelocity.z = direction.z * 0.68;
+  ballVelocity.y = 0.05;
+
+  lastTouchTeam = 'HOME';
+  lastThroughBallTime = now;
 });
 
 // متابعة الكرة والتصدي بها
 function updateGoalkeepers() {
+  const direction = isSecondHalf ? 1 : -1;
+
   const keepers = [
-    { mesh: homeGoalkeeper, goalZ: 48.5, attackDirection: -1 },
-    { mesh: awayGoalkeeper, goalZ: -48.5, attackDirection: 1 }
+    { mesh: homeGoalkeeper, goalZ: -direction * 48.5, attackDirection: direction, team: 'HOME' },
+    { mesh: awayGoalkeeper, goalZ: direction * 48.5, attackDirection: -direction, team: 'AWAY' }
   ];
 
   for (const keeper of keepers) {
@@ -840,6 +1480,7 @@ function updateGoalkeepers() {
         );
 
       ballVelocity.x += dx * 0.08;
+      lastTouchTeam = keeper.team;
     }
   }
 }
@@ -875,26 +1516,45 @@ function resetKickoff() {
   ball.position.set(0, 0.65, 0);
   ballVelocity.set(0, 0, 0);
 
-  const homeST = getFormationPosition(10);
-  const awayST = getFormationPosition(10, true);
+  lastTouchTeam = null;
+  possessionTeam = 'NONE';
+  possessionPlayer = null;
 
-  player.position.set(homeST.x, 0, homeST.z);
-  awayPlayer.position.set(awayST.x, 0, awayST.z);
+  homeGoalkeeper.position.set(0, 0, getFormationPosition(0, isSecondHalf).z);
+  awayGoalkeeper.position.set(0, 0, getFormationPosition(0, !isSecondHalf).z);
+  for (let i = 1; i <= 9; i++) {
+const homePosition = getFormationPosition(i, isSecondHalf);
+const awayPosition = getFormationPosition(i, !isSecondHalf);
 
-  homeGoalkeeper.position.set(0, 0, 48.5);
-  awayGoalkeeper.position.set(0, 0, -48.5);
+    homeFieldModels[i - 1].position.set(homePosition.x, 0, homePosition.z);
+    awayFieldModels[i - 1].position.set(awayPosition.x, 0, awayPosition.z);
+  }
+
+const homeST = getFormationPosition(10, isSecondHalf);
+const awayST = getFormationPosition(10, !isSecondHalf);
+
+  if (kickoffTeam === 'HOME') {
+    homeStriker.position.set(0, 0, isSecondHalf ? 1.5 : -1.5);
+    awayPlayer.position.set(awayST.x, 0, awayST.z);
+  } else {
+    homeStriker.position.set(homeST.x, 0, homeST.z);
+    awayPlayer.position.set(0, 0, isSecondHalf ? -1.5 : 1.5);
+  }
 
   joystickX = 0;
   joystickY = 0;
   joystickActive = false;
   activePointer = null;
+  playerFacing.set(0, 0, isSecondHalf ? 1 : -1);
   joystickKnob.style.transform = 'translate(0px, 0px)';
 }
 
 function registerGoal(team) {
-  if (matchPaused) return;
+  if (matchPaused || !referee.getStatus().isPlaying) return;
 
   matchPaused = true;
+  referee.stopPlay('هدف');
+kickoffTeam = team === 'HOME' ? 'AWAY' : 'HOME';
 
   if (team === "HOME") {
     homeScore++;
@@ -904,9 +1564,11 @@ function registerGoal(team) {
 
   scoreDisplay.textContent = `${homeScore} - ${awayScore}`;
 
-  setTimeout(() => {
+    setTimeout(() => {
+    if (referee.getStatus().state !== 'STOPPED') return;
+
     resetKickoff();
-    matchPaused = false;
+    kickoffButton.hidden = false;
   }, 2000);
 }
 
@@ -921,9 +1583,13 @@ function movePlayer() {
   const oldX = player.position.x;
   const oldZ = player.position.z;
 
+  const movementSpeed = sprintActive
+    ? playerSpeed * 1.5
+    : playerSpeed;
+
   if (joystickActive) {
-    player.position.x += joystickX * playerSpeed;
-    player.position.z += joystickY * playerSpeed;
+    player.position.x += joystickX * movementSpeed;
+    player.position.z += joystickY * movementSpeed;
 
     player.position.x = THREE.MathUtils.clamp(
       player.position.x, -32, 32
@@ -932,6 +1598,31 @@ function movePlayer() {
     player.position.z = THREE.MathUtils.clamp(
       player.position.z, -50, 50
     );
+  }
+
+  if (
+    controlMode === 'DEFENSE' &&
+    pressActive &&
+    !joystickActive &&
+    possessionTeam === 'AWAY' &&
+    possessionPlayer
+  ) {
+    const dx = possessionPlayer.position.x - player.position.x;
+    const dz = possessionPlayer.position.z - player.position.z;
+    const distance = Math.hypot(dx, dz);
+
+    if (distance > 0.001) {
+      playerFacing.set(dx, 0, dz).normalize();
+    }
+
+    if (distance > 0.85) {
+      const step = Math.min(playerSpeed * 1.2, distance - 0.8);
+      player.position.x += (dx / distance) * step;
+      player.position.z += (dz / distance) * step;
+
+      player.position.x = THREE.MathUtils.clamp(player.position.x, -32, 32);
+      player.position.z = THREE.MathUtils.clamp(player.position.z, -50, 50);
+    }
   }
 
   const moveX = player.position.x - oldX;
@@ -960,36 +1651,68 @@ function movePlayer() {
     if (towardBall > 0.2) {
       ballVelocity.x += directionX * 0.22;
       ballVelocity.z += directionZ * 0.22;
+      lastTouchTeam = 'HOME';
     }
   }
 
   // تحريك الكرة وتطبيق الاحتكاك
   const previousBallZ = ball.position.z;
+  const previousBallY = ball.position.y;
   ball.position.x += ballVelocity.x;
   ball.position.z += ballVelocity.z;
 
+  // الحركة العمودية والجاذبية
+  if (ball.position.y > ballGroundY || ballVelocity.y > 0) {
+    ball.position.y += ballVelocity.y;
+    ballVelocity.y -= ballGravity;
+
+    // ارتداد الكرة عند ملامسة الأرض
+    if (ball.position.y <= ballGroundY) {
+      ball.position.y = ballGroundY;
+      ballVelocity.y = Math.abs(ballVelocity.y) * ballBounce;
+
+      if (ballVelocity.y < 0.08) {
+        ballVelocity.y = 0;
+      }
+    }
+  } else {
+    ball.position.y = ballGroundY;
+    ballVelocity.y = 0;
+  }
+
   let crossedGoalLine = false;
   let goalTeam = null;
+  let goalLineZ = null;
 
-  if (previousBallZ > -52.5 && ball.position.z <= -52.5) {
+  if (
+    previousBallZ > -52.5 - ballRadius &&
+    ball.position.z <= -52.5 - ballRadius
+  ) {
     crossedGoalLine = true;
-    goalTeam = "HOME";
-  } else if (previousBallZ < 52.5 && ball.position.z >= 52.5) {
+    goalLineZ = -52.5 - ballRadius;
+    goalTeam = isSecondHalf ? "AWAY" : "HOME";
+  } else if (
+    previousBallZ < 52.5 + ballRadius &&
+    ball.position.z >= 52.5 + ballRadius
+  ) {
     crossedGoalLine = true;
-    goalTeam = "AWAY";
+    goalLineZ = 52.5 + ballRadius;
+    goalTeam = isSecondHalf ? "HOME" : "AWAY";
   }
 
   if (crossedGoalLine) {
-    const goalLineZ = goalTeam === "HOME" ? -52.5 : 52.5;
     const travelZ = ball.position.z - previousBallZ;
     const crossingRatio = (goalLineZ - previousBallZ) / travelZ;
     const crossingX = ball.position.x - ballVelocity.x +
       ballVelocity.x * crossingRatio;
 
-    const insideGoal = Math.abs(crossingX) <= 3.01;
-    const belowCrossbar = ball.position.y <= 1.79;
+    const insideGoal = Math.abs(crossingX) + ballRadius <= 3.66;
+    const crossingY = previousBallY +
+      (ball.position.y - previousBallY) * crossingRatio;
+    const belowCrossbar = crossingY + ballRadius <= 2.44;
+    const aboveGround = crossingY - ballRadius >= 0;
 
-    if (insideGoal && belowCrossbar) {
+    if (insideGoal && belowCrossbar && aboveGround) {
       registerGoal(goalTeam);
     }
   }
@@ -1001,11 +1724,19 @@ function movePlayer() {
 
   updateGoalkeepers();
 
-  ballVelocity.multiplyScalar(ballFriction);
+  if (ball.position.y > ballGroundY || ballVelocity.y !== 0) {
+    ballVelocity.multiplyScalar(ballAirResistance);
+  } else {
+    ballVelocity.x *= ballGroundFriction;
+    ballVelocity.z *= ballGroundFriction;
+  }
 
   if (ballVelocity.length() < 0.002) {
     ballVelocity.set(0, 0, 0);
   }
+
+  updatePossession();
+  updateControlMode();
 
   ball.rotation.x += ballVelocity.z * 0.08;
   ball.rotation.z -= ballVelocity.x * 0.08;
@@ -1019,7 +1750,65 @@ movePlayer();
 const pauseButton = document.getElementById('pause-button');
 const resumeButton = document.getElementById('resume-button');
 const teamManagement = document.getElementById('team-management');
+// نظام استراحة الشوط الأول
+const halftimePanel = document.getElementById('halftime-panel');
+const halftimeTimer = document.getElementById('halftime-timer');
+const homeReadyButton = document.getElementById('home-ready');
+const awayReadyButton = document.getElementById('away-ready');
 
+let halftimeEndTime = 0;
+let homeReady = false;
+let awayReady = false;
+let halftimeStarted = false;
+function startSecondHalfNow() {
+  if (halftimeStarted) return;
+  if (referee.getStatus().state !== 'HALF_TIME') return;
+
+  halftimeStarted = true;
+halftimeEndTime = 0;
+
+  referee.startSecondHalf();
+
+  secondHalfStartSeconds = matchSeconds;
+  secondHalfAddedTime = 0;
+  secondHalfAddedTimeSet = false;
+  secondHalfEndSeconds = secondHalfStartSeconds + 45 * 60;
+
+isSecondHalf = true;
+kickoffTeam = firstHalfKickoffTeam === 'HOME' ? 'AWAY' : 'HOME';
+playerFacing.set(0, 0, 1);
+resetKickoff();
+
+  halftimePanel.hidden = true;
+  teamManagement.hidden = true;
+  resumeButton.hidden = false;
+
+  userPaused = false;
+}
+
+homeReadyButton.addEventListener('click', () => {
+  if (halftimeStarted) return;
+
+  homeReady = true;
+  homeReadyButton.textContent = 'READY ✓';
+  homeReadyButton.disabled = true;
+
+  if (homeReady && awayReady) {
+    startSecondHalfNow();
+  }
+});
+
+awayReadyButton.addEventListener('click', () => {
+  if (halftimeStarted) return;
+
+  awayReady = true;
+  awayReadyButton.textContent = 'READY ✓';
+  awayReadyButton.disabled = true;
+
+  if (homeReady && awayReady) {
+    startSecondHalfNow();
+  }
+});
 const teamList = document.getElementById('team-list');
 const startingTab = document.getElementById('starting-tab');
 const benchTab = document.getElementById('bench-tab');
@@ -1028,6 +1817,10 @@ const outgoingSelect = document.getElementById('outgoing-player');
 const incomingSelect = document.getElementById('incoming-player');
 const substitutionButton = document.getElementById('confirm-substitution');
 const substitutionStatus = document.getElementById('substitution-status');
+
+let substitutionsUsed = 0;
+let substitutionWindowsUsed = 0;
+let substitutionWindowHasChanges = false;
 
 function updateSubstitutionOptions() {
   const squad = selectedSquads.home;
@@ -1060,12 +1853,82 @@ function updateSubstitutionOptions() {
 }
 
 function updateSubstitutionButton() {
+  const status = referee.getStatus();
+  const isHalfTime = status.state === 'HALF_TIME';
+
+  const canSubstitute =
+    userPaused &&
+    (status.isPlaying || isHalfTime) &&
+    substitutionsUsed < 5 &&
+    (isHalfTime || substitutionWindowsUsed < 3);
+
   substitutionButton.disabled =
-    !outgoingSelect.value || !incomingSelect.value;
+    !canSubstitute ||
+    !outgoingSelect.value ||
+    !incomingSelect.value ||
+    outgoingSelect.value === incomingSelect.value;
 }
 
 outgoingSelect.addEventListener('change', updateSubstitutionButton);
 incomingSelect.addEventListener('change', updateSubstitutionButton);
+
+substitutionButton.addEventListener('click', () => {
+  const squad = selectedSquads.home;
+  const status = referee.getStatus();
+
+  if (!squad || !userPaused) return;
+
+  const isHalfTime = status.state === 'HALF_TIME';
+
+  if (!status.isPlaying && !isHalfTime) return;
+  if (substitutionsUsed >= 5) return;
+  if (!isHalfTime && substitutionWindowsUsed >= 3) return;
+
+  const starterIndex = squad.starters.findIndex(
+    item => item.id === outgoingSelect.value
+  );
+
+  const substituteIndex = squad.substitutes.findIndex(
+    item => item.id === incomingSelect.value
+  );
+
+  if (starterIndex < 0 || substituteIndex < 0) return;
+
+  const outgoingPlayer = squad.starters[starterIndex];
+  const incomingPlayer = squad.substitutes[substituteIndex];
+
+  const model = teams.home.players.find(
+    item => item.userData.playerId === outgoingPlayer.id
+  );
+
+  if (!model) {
+    substitutionStatus.textContent =
+      'تعذر العثور على مجسم اللاعب الخارج.';
+    return;
+  }
+
+  squad.starters[starterIndex] = incomingPlayer;
+  squad.substitutes[substituteIndex] = outgoingPlayer;
+
+  model.userData.playerId = incomingPlayer.id;
+
+  substitutionsUsed++;
+
+  if (!isHalfTime) {
+    substitutionWindowHasChanges = true;
+  }
+
+  updateSubstitutionOptions();
+  renderTeamList('starters');
+
+  substitutionStatus.textContent =
+    `تم التبديل بنجاح: ${incomingPlayer.name} بدلاً من ${outgoingPlayer.name} | ` +
+    `${substitutionsUsed}/5`;
+
+  updateSubstitutionButton();
+});
+
+updateSubstitutionOptions();
 
 let currentRosterType = 'starters';
 
@@ -1106,16 +1969,30 @@ benchTab.addEventListener('click', () => {
 });
 
 pauseButton.addEventListener('click', () => {
+  if (teamManagement.hidden) {
+    substitutionWindowHasChanges = false;
+  }
+
   userPaused = true;
   renderTeamList('starters');
   teamManagement.hidden = false;
+  updateSubstitutionButton();
 });
 
 resumeButton.addEventListener('click', () => {
+  const status = referee.getStatus();
+
+  if (status.isFinished) return;
+  if (status.state === 'HALF_TIME') return;
+
+  if (substitutionWindowHasChanges) {
+    substitutionWindowsUsed++;
+    substitutionWindowHasChanges = false;
+  }
+
   teamManagement.hidden = true;
   userPaused = false;
 });
-
 
 
 
